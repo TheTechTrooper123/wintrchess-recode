@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { findNodeById } from "@core/tree";
-import { EngineLine, StateTreeNode } from "@core/types";
+import { EngineLine, Evaluation, StateTreeNode } from "@core/types";
 import { AnalysisProgress, GameSummary, createRootNode } from "@/lib/analysis";
 
 export interface LoadedGame {
@@ -35,7 +35,10 @@ interface AppState {
     depth: number;
     settings: Settings;
     realtimeLines: EngineLine[];
+    /** Last evaluation shown, kept during navigation to avoid a reset to 50%. */
+    lastEvaluation: Evaluation | null;
     engineThinking: boolean;
+    playing: boolean;
     analysing: boolean;
     progress: AnalysisProgress;
     summary: GameSummary | null;
@@ -48,6 +51,9 @@ interface AppState {
     setDepth: (depth: number) => void;
     setSetting: (key: SettingKey, value: boolean) => void;
     step: (target: StepTarget) => void;
+    pausePlayback: () => void;
+    togglePlayback: () => void;
+    advancePlayback: () => void;
 }
 
 function mainlineChild(node: StateTreeNode) {
@@ -70,7 +76,9 @@ export const useAppStore = create<AppState>(set => ({
         showMoveFeedback: true
     },
     realtimeLines: [],
+    lastEvaluation: null,
     engineThinking: false,
+    playing: false,
     analysing: false,
     progress: { done: 0, total: 0 },
     summary: null,
@@ -86,6 +94,8 @@ export const useAppStore = create<AppState>(set => ({
         flipped: game.flipped ?? false,
         summary: null,
         realtimeLines: [],
+        lastEvaluation: null,
+        playing: false,
         analysing: false,
         progress: { done: 0, total: 0 },
         // Start the realtime evaluation again, even when the FEN is unchanged.
@@ -94,7 +104,8 @@ export const useAppStore = create<AppState>(set => ({
 
     setCurrentNode: id => set({
         currentNodeId: id,
-        realtimeLines: []
+        realtimeLines: [],
+        playing: false
     }),
 
     setFlipped: flipped => set({ flipped }),
@@ -122,7 +133,46 @@ export const useAppStore = create<AppState>(set => ({
 
         return {
             currentNodeId: next.id,
-            realtimeLines: []
+            realtimeLines: [],
+            playing: false
+        };
+    }),
+
+    pausePlayback: () => set(state => (
+        state.playing ? { playing: false } : {}
+    )),
+
+    togglePlayback: () => set(state => {
+        if (state.analysing || !state.root.children.length) return {};
+
+        if (state.playing) return { playing: false };
+
+        const current = findNodeById(state.root, state.currentNodeId);
+
+        // At the end, start again from the beginning.
+        if (!mainlineChild(current)) {
+            return {
+                playing: true,
+                currentNodeId: state.root.id,
+                realtimeLines: []
+            };
+        }
+
+        return { playing: true };
+    }),
+
+    advancePlayback: () => set(state => {
+        if (!state.playing) return {};
+
+        const current = findNodeById(state.root, state.currentNodeId);
+        const next = mainlineChild(current);
+
+        if (!next) return { playing: false };
+
+        return {
+            currentNodeId: next.id,
+            realtimeLines: [],
+            playing: Boolean(mainlineChild(next))
         };
     })
 }));

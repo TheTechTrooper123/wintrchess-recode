@@ -3,21 +3,11 @@ import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { Arrow } from "react-chessboard/dist/chessboard/types";
 
-import { parseUciMove, stringifyEvaluation } from "@core/chess";
+import { parseUciMove } from "@core/chess";
 import { findNodeById } from "@core/tree";
-import { Evaluation } from "@core/types";
+import { getBoardEvaluationDisplay } from "@/lib/evaluation";
 import { useAppStore } from "@/store";
 import type { StepTarget } from "@/store";
-
-function evaluationShare(evaluation: Evaluation) {
-    if (evaluation.type === "mate") {
-        if (evaluation.value > 0) return 1;
-        if (evaluation.value < 0) return 0;
-        return 0.5;
-    }
-
-    return 1 / (1 + Math.exp(-0.0035 * evaluation.value));
-}
 
 function EvalBar({ share, flipped }: { share: number; flipped: boolean }) {
     return (
@@ -63,23 +53,52 @@ const NAV_ICON_PATHS: Record<StepTarget, string> = {
     end: "M16.5 5H19v14h-2.5z M5 5v14l9-7z"
 };
 
-const NAV_BUTTONS: {
+const PLAY_ICON_PATH = "M8 5v14l11-7z";
+const PAUSE_ICON_PATH = "M7 5h4v14H7z M13 5h4v14h-4z";
+const PLAYBACK_INTERVAL_MS = 1000;
+
+function NavButton({
+    target,
+    label,
+    disabled,
+    onClick
+}: {
     target: StepTarget;
     label: string;
-    usesPrev: boolean;
-}[] = [
-    { target: "start", label: "Zum Anfang", usesPrev: true },
-    { target: "prev", label: "Zug zurück", usesPrev: true },
-    { target: "next", label: "Zug vor", usesPrev: false },
-    { target: "end", label: "Zum Ende", usesPrev: false }
-];
+    disabled: boolean;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            className="nav-btn"
+            onClick={onClick}
+            disabled={disabled}
+            title={label}
+            aria-label={label}
+        >
+            <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="currentColor"
+                aria-hidden="true"
+            >
+                <path d={NAV_ICON_PATHS[target]} />
+            </svg>
+        </button>
+    );
+}
 
 function BoardPanel() {
     const root = useAppStore(state => state.root);
     const currentNodeId = useAppStore(state => state.currentNodeId);
     const flipped = useAppStore(state => state.flipped);
     const lines = useAppStore(state => state.realtimeLines);
+    const lastEvaluation = useAppStore(state => state.lastEvaluation);
+    const playing = useAppStore(state => state.playing);
+    const analysing = useAppStore(state => state.analysing);
     const step = useAppStore(state => state.step);
+    const togglePlayback = useAppStore(state => state.togglePlayback);
     const whiteName = useAppStore(state => state.whiteName);
     const blackName = useAppStore(state => state.blackName);
     const whiteRating = useAppStore(state => state.whiteRating);
@@ -97,6 +116,7 @@ function BoardPanel() {
 
     const hasPrev = Boolean(node.parent);
     const hasNext = node.children.length > 0;
+    const hasAnyMove = root.children.length > 0;
 
     const [boardSize, setBoardSize] = useState(520);
     const measureRef = useRef<HTMLDivElement | null>(null);
@@ -117,6 +137,16 @@ function BoardPanel() {
         observer.observe(element);
         return () => observer.disconnect();
     }, []);
+
+    useEffect(() => {
+        if (!playing) return;
+
+        const timer = window.setInterval(() => {
+            useAppStore.getState().advancePlayback();
+        }, PLAYBACK_INTERVAL_MS);
+
+        return () => window.clearInterval(timer);
+    }, [playing]);
 
     const topLine = lines[0];
     const bestMove = topLine?.moves[0];
@@ -141,8 +171,16 @@ function BoardPanel() {
         return styles;
     }, [lastMoveUci]);
 
-    const evaluation = topLine?.evaluation;
-    const share = evaluation ? evaluationShare(evaluation) : 0.5;
+    const storedLine = node.state.engineLines[0];
+    const storedEvaluation = storedLine?.moves.length
+        ? storedLine.evaluation
+        : undefined;
+    const evaluationDisplay = getBoardEvaluationDisplay(
+        chess,
+        topLine?.evaluation,
+        storedEvaluation,
+        lastEvaluation
+    );
     const turn = chess.turn();
 
     const topIsWhite = flipped;
@@ -167,7 +205,9 @@ function BoardPanel() {
                 </div>
 
                 <div className="board-row" style={{ width: totalWidth }}>
-                    {showEvalBar && <EvalBar share={share} flipped={flipped} />}
+                    {showEvalBar && (
+                        <EvalBar share={evaluationDisplay.share} flipped={flipped} />
+                    )}
 
                     <div
                         className="board-box"
@@ -199,34 +239,63 @@ function BoardPanel() {
                             isTurn={bottomTurn}
                         />
                     </span>
-                    {showEvalBar && evaluation && (
+                    {showEvalBar && evaluationDisplay.label && (
                         <span className="eval-text">
-                            {stringifyEvaluation(evaluation, true, 1)}
+                            {evaluationDisplay.label}
                         </span>
                     )}
                 </div>
 
                 <div className="nav-controls" style={{ width: totalWidth }}>
-                    {NAV_BUTTONS.map(button => (
-                        <button
-                            key={button.target}
-                            className="nav-btn"
-                            onClick={() => step(button.target)}
-                            disabled={button.usesPrev ? !hasPrev : !hasNext}
-                            title={button.label}
-                            aria-label={button.label}
+                    <NavButton
+                        target="start"
+                        label="Zum Anfang"
+                        disabled={!hasPrev}
+                        onClick={() => step("start")}
+                    />
+                    <NavButton
+                        target="prev"
+                        label="Zug zurück"
+                        disabled={!hasPrev}
+                        onClick={() => step("prev")}
+                    />
+                    <button
+                        className={`nav-btn play-btn${playing ? " active" : ""}`}
+                        onClick={togglePlayback}
+                        disabled={!hasAnyMove || analysing}
+                        title={
+                            analysing
+                                ? "Analyse läuft"
+                                : playing ? "Pause" : "Abspielen"
+                        }
+                        aria-label={
+                            analysing
+                                ? "Analyse läuft"
+                                : playing ? "Pause" : "Abspielen"
+                        }
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            width="16"
+                            height="16"
+                            fill="currentColor"
+                            aria-hidden="true"
                         >
-                            <svg
-                                viewBox="0 0 24 24"
-                                width="16"
-                                height="16"
-                                fill="currentColor"
-                                aria-hidden="true"
-                            >
-                                <path d={NAV_ICON_PATHS[button.target]} />
-                            </svg>
-                        </button>
-                    ))}
+                            <path d={playing ? PAUSE_ICON_PATH : PLAY_ICON_PATH} />
+                        </svg>
+                    </button>
+                    <NavButton
+                        target="next"
+                        label="Zug vor"
+                        disabled={!hasNext}
+                        onClick={() => step("next")}
+                    />
+                    <NavButton
+                        target="end"
+                        label="Zum Ende"
+                        disabled={!hasNext}
+                        onClick={() => step("end")}
+                    />
                 </div>
             </div>
         </div>

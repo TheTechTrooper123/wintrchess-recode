@@ -15,6 +15,8 @@ export function useAnalysis() {
 
         const chain = getNodeChain(state.root);
 
+        useAppStore.getState().pausePlayback();
+
         useAppStore.setState({
             analysing: true,
             summary: null,

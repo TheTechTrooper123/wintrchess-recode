@@ -35,6 +35,7 @@ function App() {
 
     function openDialog(tab: LoadGameTab, trigger: HTMLElement) {
         dialogTriggerRef.current = trigger;
+        useAppStore.getState().pausePlayback();
         setDialogTab(tab);
         setDialogOpen(true);
     }

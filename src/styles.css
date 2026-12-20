@@ -404,7 +404,7 @@ button:disabled {
     left: 0;
     right: 0;
     background: linear-gradient(180deg, #ffffff, #f0f0ee);
-    transition: height 220ms ease;
+    transition: height 450ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .eval-mid {
@@ -448,8 +448,26 @@ button:disabled {
     color: var(--text-strong);
 }
 
+.nav-btn:focus-visible {
+    outline: 2px solid var(--accent-light);
+    outline-offset: 2px;
+}
+
 .nav-btn:active:not(:disabled) {
     transform: translateY(1px);
+}
+
+.nav-btn.play-btn {
+    width: 48px;
+    color: var(--accent-light);
+    border-color: rgba(129, 182, 76, 0.55);
+}
+
+.nav-btn.play-btn:hover:not(:disabled),
+.nav-btn.play-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text-strong);
 }
 
 /* Side panel */

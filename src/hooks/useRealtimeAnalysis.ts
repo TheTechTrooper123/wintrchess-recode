@@ -47,10 +47,12 @@ export function useRealtimeAnalysis() {
             }).then(lines => {
                 if (cancelled) return;
 
-                useAppStore.setState({
+                useAppStore.setState(state => ({
                     realtimeLines: lines,
-                    engineThinking: false
-                });
+                    engineThinking: false,
+                    lastEvaluation: lines[0]?.evaluation
+                        ?? state.lastEvaluation
+                }));
             }).catch(() => {
                 if (!cancelled) {
                     useAppStore.setState({ engineThinking: false });
