@@ -4,6 +4,12 @@ import {
     createTreeFromFen,
     parsePgn
 } from "@/lib/analysis";
+import {
+    ChessComError,
+    ChessComGame,
+    fetchChessComGames,
+    formatTimeClass
+} from "@/lib/chesscom";
 import { samples } from "@/lib/samples";
 import { useAppStore } from "@/store";
 
@@ -11,18 +17,38 @@ interface LoadGameDialogProps {
     onClose: () => void;
 }
 
+type Tab = "pgn" | "fen" | "chesscom";
+
+const monthNames = [
+    "Januar", "Februar", "März", "April", "Mai", "Juni",
+    "Juli", "August", "September", "Oktober", "November", "Dezember"
+];
+
 function LoadGameDialog({ onClose }: LoadGameDialogProps) {
     const loadGame = useAppStore(state => state.loadGame);
 
-    const [tab, setTab] = useState<"pgn" | "fen">("pgn");
+    const now = new Date();
+    const currentYear = now.getFullYear();
+
+    const [tab, setTab] = useState<Tab>("pgn");
     const [pgn, setPgn] = useState("");
     const [fen, setFen] = useState("");
     const [error, setError] = useState<string | null>(null);
 
-    function loadPgnText(text: string) {
+    const [username, setUsername] = useState("");
+    const [month, setMonth] = useState(now.getMonth() + 1);
+    const [year, setYear] = useState(currentYear);
+    const [searching, setSearching] = useState(false);
+    const [games, setGames] = useState<ChessComGame[] | null>(null);
+    const [searchNote, setSearchNote] = useState<string | null>(null);
+
+    const years: number[] = [];
+    for (let y = currentYear; y >= currentYear - 10; y--) years.push(y);
+
+    function loadPgnText(text: string, flipped?: boolean) {
         try {
             const game = parsePgn(text);
-            loadGame(game);
+            loadGame({ ...game, flipped });
             onClose();
         } catch (err) {
             setError(
@@ -44,6 +70,8 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
             return;
         }
 
+        if (tab === "chesscom") return;
+
         try {
             const root = createTreeFromFen(fen.trim());
 
@@ -57,6 +85,55 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
         } catch {
             setError("Ungültige FEN-Stellung.");
         }
+    }
+
+    async function searchGames() {
+        setError(null);
+        setSearchNote(null);
+        setGames(null);
+
+        if (!username.trim()) {
+            setError("Bitte einen Chess.com-Benutzernamen eingeben.");
+            return;
+        }
+
+        setSearching(true);
+
+        try {
+            const result = await fetchChessComGames(username, year, month);
+            setGames(result);
+
+            if (result.length === 0) {
+                setSearchNote(
+                    `Keine Standard-Schach-Partien für „${username.trim()}“ `
+                    + `im ${monthNames[month - 1]} ${year} gefunden.`
+                );
+            }
+        } catch (err) {
+            setError(
+                err instanceof ChessComError || err instanceof Error
+                    ? err.message
+                    : "Unbekannter Fehler."
+            );
+        } finally {
+            setSearching(false);
+        }
+    }
+
+    function chooseGame(game: ChessComGame) {
+        setError(null);
+
+        // Put the searched player at the bottom of the board.
+        const me = username.trim().toLowerCase();
+        const flipped = game.black.trim().toLowerCase() === me
+            && game.white.trim().toLowerCase() !== me;
+
+        loadPgnText(game.pgn, flipped);
+    }
+
+    function selectTab(next: Tab) {
+        setTab(next);
+        setError(null);
     }
 
     return (
@@ -81,25 +158,25 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
                 <div className="tabs">
                     <button
                         className={tab === "pgn" ? "tab active" : "tab"}
-                        onClick={() => {
-                            setTab("pgn");
-                            setError(null);
-                        }}
+                        onClick={() => selectTab("pgn")}
                     >
                         PGN
                     </button>
                     <button
                         className={tab === "fen" ? "tab active" : "tab"}
-                        onClick={() => {
-                            setTab("fen");
-                            setError(null);
-                        }}
+                        onClick={() => selectTab("fen")}
                     >
                         FEN
                     </button>
+                    <button
+                        className={tab === "chesscom" ? "tab active" : "tab"}
+                        onClick={() => selectTab("chesscom")}
+                    >
+                        Chess.com
+                    </button>
                 </div>
 
-                {tab === "pgn" ? (
+                {tab === "pgn" && (
                     <textarea
                         className="input-area"
                         placeholder={
@@ -110,7 +187,9 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
                         onChange={event => setPgn(event.target.value)}
                         spellCheck={false}
                     />
-                ) : (
+                )}
+
+                {tab === "fen" && (
                     <textarea
                         className="input-area small"
                         placeholder={
@@ -123,13 +202,100 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
                     />
                 )}
 
+                {tab === "chesscom" && (
+                    <div className="cc-panel">
+                        <div className="cc-fields">
+                            <input
+                                className="text-input"
+                                type="text"
+                                placeholder="Chess.com-Benutzername"
+                                value={username}
+                                onChange={event => setUsername(event.target.value)}
+                                onKeyDown={event => {
+                                    if (event.key === "Enter") searchGames();
+                                }}
+                                spellCheck={false}
+                                autoFocus
+                            />
+                            <select
+                                className="text-input select"
+                                value={month}
+                                onChange={event => setMonth(Number(event.target.value))}
+                                aria-label="Monat"
+                            >
+                                {monthNames.map((name, index) => (
+                                    <option key={name} value={index + 1}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+                            <select
+                                className="text-input select"
+                                value={year}
+                                onChange={event => setYear(Number(event.target.value))}
+                                aria-label="Jahr"
+                            >
+                                {years.map(y => (
+                                    <option key={y} value={y}>{y}</option>
+                                ))}
+                            </select>
+                            <button
+                                className="btn primary"
+                                onClick={() => searchGames()}
+                                disabled={searching}
+                            >
+                                {searching ? "Suche…" : "Suchen"}
+                            </button>
+                        </div>
+
+                        {searching && (
+                            <p className="cc-note">
+                                <span className="spinner" /> Partien werden geladen…
+                            </p>
+                        )}
+
+                        {searchNote && <p className="cc-note">{searchNote}</p>}
+
+                        {games && games.length > 0 && (
+                            <div className="game-list">
+                                {games.map(game => (
+                                    <button
+                                        key={game.url || game.pgn.slice(0, 60)}
+                                        className="game-item"
+                                        onClick={() => chooseGame(game)}
+                                    >
+                                        <span className="game-players">
+                                            <span className="game-white">
+                                                {game.white}
+                                            </span>
+                                            {" – "}
+                                            <span className="game-black">
+                                                {game.black}
+                                            </span>
+                                        </span>
+                                        <span className="game-meta">
+                                            {game.endTime > 0
+                                                && new Date(game.endTime * 1000)
+                                                    .toLocaleDateString("de-DE")}
+                                            {game.timeClass
+                                                && ` · ${formatTimeClass(game.timeClass)}`}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {error && <p className="error">{error}</p>}
 
-                <div className="dialog-actions">
-                    <button className="btn primary" onClick={submit}>
-                        Laden
-                    </button>
-                </div>
+                {tab !== "chesscom" && (
+                    <div className="dialog-actions">
+                        <button className="btn primary" onClick={submit}>
+                            Laden
+                        </button>
+                    </div>
+                )}
 
                 <div className="samples">
                     <span className="samples-title">Beispielpartien</span>

@@ -48,6 +48,7 @@ function BoardPanel() {
     const flipped = useAppStore(state => state.flipped);
     const lines = useAppStore(state => state.realtimeLines);
     const addMove = useAppStore(state => state.addMove);
+    const step = useAppStore(state => state.step);
     const whiteName = useAppStore(state => state.whiteName);
     const blackName = useAppStore(state => state.blackName);
 
@@ -58,6 +59,9 @@ function BoardPanel() {
 
     const fen = node.state.fen;
     const chess = useMemo(() => new Chess(fen), [fen]);
+
+    const hasPrev = !!node.parent;
+    const hasNext = node.children.length > 0;
 
     const [selected, setSelected] = useState<Square | null>(null);
     const [heldPromotion, setHeldPromotion] = useState<{
@@ -252,6 +256,45 @@ function BoardPanel() {
                             {stringifyEvaluation(evaluation, true, 1)}
                         </span>
                     )}
+                </div>
+
+                <div className="nav-controls" style={{ width: totalWidth }}>
+                    <button
+                        className="nav-btn"
+                        onClick={() => step("start")}
+                        disabled={!hasPrev}
+                        title="Zum Anfang"
+                        aria-label="Zum Anfang"
+                    >
+                        ⏮
+                    </button>
+                    <button
+                        className="nav-btn"
+                        onClick={() => step("prev")}
+                        disabled={!hasPrev}
+                        title="Zug zurück"
+                        aria-label="Zug zurück"
+                    >
+                        ◀
+                    </button>
+                    <button
+                        className="nav-btn"
+                        onClick={() => step("next")}
+                        disabled={!hasNext}
+                        title="Zug vor"
+                        aria-label="Zug vor"
+                    >
+                        ▶
+                    </button>
+                    <button
+                        className="nav-btn"
+                        onClick={() => step("end")}
+                        disabled={!hasNext}
+                        title="Zum Ende"
+                        aria-label="Zum Ende"
+                    >
+                        ⏭
+                    </button>
                 </div>
             </div>
         </div>

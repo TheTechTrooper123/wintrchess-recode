@@ -297,6 +297,32 @@ button:disabled {
     position: relative;
 }
 
+.nav-controls {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.nav-btn {
+    min-width: 44px;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1;
+}
+
+.nav-btn:hover:not(:disabled) {
+    background: var(--bg-soft);
+    border-color: var(--accent-strong);
+}
+
+.nav-btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
 /* Side panel */
 
 .side-column {
@@ -745,6 +771,92 @@ button:disabled {
     margin: 9px 0 0;
     color: var(--danger);
     font-size: 13px;
+}
+
+.cc-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cc-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.text-input {
+    background: var(--bg-soft);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    font: inherit;
+    font-size: 13.5px;
+    min-width: 0;
+}
+
+.text-input:focus {
+    outline: none;
+    border-color: var(--accent-strong);
+}
+
+.text-input:first-child {
+    flex: 1 1 200px;
+}
+
+.cc-fields .btn {
+    flex: none;
+}
+
+.cc-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.game-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.game-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 11px;
+    font-size: 13px;
+}
+
+.game-item:hover {
+    background: var(--panel-2);
+    border-color: var(--accent-strong);
+}
+
+.game-players {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.game-meta {
+    flex: none;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
 }
 
 .dialog-actions {

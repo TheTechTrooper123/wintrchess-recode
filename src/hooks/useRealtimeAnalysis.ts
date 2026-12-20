@@ -10,6 +10,7 @@ export function useRealtimeAnalysis() {
     const currentNodeId = useAppStore(state => state.currentNodeId);
     const depth = useAppStore(state => state.depth);
     const analysing = useAppStore(state => state.analysing);
+    const gameVersion = useAppStore(state => state.gameVersion);
 
     const fen = useMemo(() => {
         const node = findNodeRecursively(
@@ -57,5 +58,5 @@ export function useRealtimeAnalysis() {
 
             useAppStore.setState({ engineThinking: false });
         };
-    }, [fen, depth, analysing]);
+    }, [fen, depth, analysing, gameVersion]);
 }

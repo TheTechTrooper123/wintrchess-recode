@@ -19,6 +19,8 @@ export interface LoadedGame {
     white: string;
     black: string;
     result: string;
+    /** Put Black at the bottom of the board (e.g. when the user played Black). */
+    flipped?: boolean;
 }
 
 export type StepTarget = "start" | "prev" | "next" | "end";
@@ -36,6 +38,8 @@ interface AppState {
     analysing: boolean;
     progress: AnalysisProgress;
     summary: GameSummary | null;
+    /** Changes on every loadGame/newGame to restart the realtime engine. */
+    gameVersion: number;
 
     loadGame: (game: LoadedGame) => void;
     newGame: () => void;
@@ -72,30 +76,36 @@ export const useAppStore = create<AppState>((set, get) => ({
     analysing: false,
     progress: { done: 0, total: 0 },
     summary: null,
+    gameVersion: 0,
 
-    loadGame: game => set({
+    loadGame: game => set(state => ({
         root: game.root,
         currentNodeId: game.root.id,
         whiteName: game.white || "Weiß",
         blackName: game.black || "Schwarz",
         result: game.result || "*",
+        flipped: game.flipped ?? false,
         summary: null,
         realtimeLines: [],
         analysing: false,
-        progress: { done: 0, total: 0 }
-    }),
+        progress: { done: 0, total: 0 },
+        // Start the realtime evaluation again, even when the FEN is unchanged.
+        gameVersion: state.gameVersion + 1
+    })),
 
-    newGame: () => set({
+    newGame: () => set(state => ({
         root: createRootNode(),
         currentNodeId: "0",
         whiteName: "Weiß",
         blackName: "Schwarz",
         result: "*",
+        flipped: false,
         summary: null,
         realtimeLines: [],
         analysing: false,
-        progress: { done: 0, total: 0 }
-    }),
+        progress: { done: 0, total: 0 },
+        gameVersion: state.gameVersion + 1
+    })),
 
     setCurrentNode: id => set({
         currentNodeId: id,
