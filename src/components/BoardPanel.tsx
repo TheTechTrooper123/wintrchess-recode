@@ -38,17 +38,17 @@ function EvalBar({ share, flipped }: { share: number; flipped: boolean }) {
 function PlayerLabel({
     name,
     rating,
-    colour,
     isTurn
 }: {
     name: string;
     rating: number | null;
-    colour: "white" | "black";
     isTurn: boolean;
 }) {
     return (
         <>
-            <span className="player-dot" data-colour={colour} />
+            <span className="player-avatar" aria-hidden="true">
+                {name.trim().charAt(0).toUpperCase() || "?"}
+            </span>
             <span className="player-name">{name}</span>
             {rating != null && <span className="player-rating">({rating})</span>}
             {isTurn && <span className="turn-tag">am Zug</span>}
@@ -56,16 +56,22 @@ function PlayerLabel({
     );
 }
 
+const NAV_ICON_PATHS: Record<StepTarget, string> = {
+    start: "M5 5h2.5v14H5z M19 5v14l-9-7z",
+    prev: "M17 5v14l-9-7z",
+    next: "M7 5v14l9-7z",
+    end: "M16.5 5H19v14h-2.5z M5 5v14l9-7z"
+};
+
 const NAV_BUTTONS: {
     target: StepTarget;
-    icon: string;
     label: string;
     usesPrev: boolean;
 }[] = [
-    { target: "start", icon: "⏮", label: "Zum Anfang", usesPrev: true },
-    { target: "prev", icon: "◀", label: "Zug zurück", usesPrev: true },
-    { target: "next", icon: "▶", label: "Zug vor", usesPrev: false },
-    { target: "end", icon: "⏭", label: "Zum Ende", usesPrev: false }
+    { target: "start", label: "Zum Anfang", usesPrev: true },
+    { target: "prev", label: "Zug zurück", usesPrev: true },
+    { target: "next", label: "Zug vor", usesPrev: false },
+    { target: "end", label: "Zum Ende", usesPrev: false }
 ];
 
 function BoardPanel() {
@@ -141,7 +147,6 @@ function BoardPanel() {
                     <PlayerLabel
                         name={topName}
                         rating={topRating}
-                        colour={topIsWhite ? "white" : "black"}
                         isTurn={topTurn}
                     />
                 </div>
@@ -159,11 +164,11 @@ function BoardPanel() {
                             boardOrientation={flipped ? "black" : "white"}
                             arePiecesDraggable={false}
                             customArrows={arrows}
-                            customLightSquareStyle={{ backgroundColor: "#eeeed2" }}
-                            customDarkSquareStyle={{ backgroundColor: "#6f9358" }}
+                            customLightSquareStyle={{ backgroundColor: "#ebecd0" }}
+                            customDarkSquareStyle={{ backgroundColor: "#739552" }}
                             customBoardStyle={{
-                                borderRadius: "8px",
-                                boxShadow: "0 14px 34px rgba(0, 0, 0, 0.45)"
+                                borderRadius: "4px",
+                                boxShadow: "0 6px 18px rgba(0, 0, 0, 0.35)"
                             }}
                             animationDuration={180}
                         />
@@ -175,7 +180,6 @@ function BoardPanel() {
                         <PlayerLabel
                             name={bottomName}
                             rating={bottomRating}
-                            colour={topIsWhite ? "black" : "white"}
                             isTurn={bottomTurn}
                         />
                     </span>
@@ -196,7 +200,15 @@ function BoardPanel() {
                             title={button.label}
                             aria-label={button.label}
                         >
-                            {button.icon}
+                            <svg
+                                viewBox="0 0 24 24"
+                                width="16"
+                                height="16"
+                                fill="currentColor"
+                                aria-hidden="true"
+                            >
+                                <path d={NAV_ICON_PATHS[button.target]} />
+                            </svg>
                         </button>
                     ))}
                 </div>

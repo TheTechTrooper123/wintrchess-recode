@@ -86,7 +86,21 @@ function App() {
                         onClick={() => setFlipped(!flipped)}
                         title="Brett drehen"
                     >
-                        ⇅ Drehen
+                        <svg
+                            viewBox="0 0 24 24"
+                            width="16"
+                            height="16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M4 8h16l-3-3" />
+                            <path d="M20 16H4l3 3" />
+                        </svg>
+                        Drehen
                     </button>
                     <button
                         className="btn ghost"
