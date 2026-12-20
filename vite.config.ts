@@ -86,8 +86,15 @@ function chessComProxy(): Plugin {
     };
 }
 
+const allowedHosts = (process.env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS ?? "")
+    .split(",")
+    .map(host => host.trim())
+    .filter(Boolean);
+
 export default defineConfig({
     plugins: [react(), chessComProxy()],
+    server: { allowedHosts },
+    preview: { allowedHosts },
     resolve: {
         alias: {
             "@": fileURLToPath(new URL("./src", import.meta.url)),

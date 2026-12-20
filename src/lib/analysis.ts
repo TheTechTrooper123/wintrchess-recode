@@ -1,17 +1,13 @@
 import { Chess } from "chess.js";
 
-import EngineVersion from "@core/constants/EngineVersion";
-import PieceColour from "@core/constants/PieceColour";
-import { Classification } from "@core/constants/Classification";
-import { STARTING_FEN } from "@core/constants/utils";
 import {
-    StateTreeNode,
-    addChildMove,
-    getNodeChain
-} from "@core/types/game/position/StateTreeNode";
-import { getGameAnalysis } from "@core/lib/reporter/report";
-import { getGameAccuracy } from "@core/lib/reporter/accuracy";
-import { getOpeningName } from "@core/lib/reporter/utils/opening";
+    Classification, EngineVersion, PieceColour, STARTING_FEN
+} from "@core/constants";
+import { addChildMove, getNodeChain } from "@core/tree";
+import { EngineLine, StateTreeNode } from "@core/types";
+import { getGameAnalysis } from "@core/analysis/report";
+import { getGameAccuracy } from "@core/analysis/accuracy";
+import { getOpeningName } from "@core/openings";
 
 import { createEngine } from "./engine";
 
@@ -24,7 +20,6 @@ export interface PgnParseResult {
     root: StateTreeNode;
     white: string;
     black: string;
-    result: string;
 }
 
 export interface GameSummary {
@@ -66,21 +61,17 @@ export function parsePgn(pgn: string): PgnParseResult {
     }
 
     const root = createRootNode();
-
     let node = root;
     for (const move of history) {
         node = addChildMove(node, move.san);
     }
 
-    const header = (
-        chess as unknown as { header?: () => Record<string, string> }
-    ).header?.() || {};
+    const headers = chess.getHeaders();
 
     return {
         root,
-        white: header.White || "Weiß",
-        black: header.Black || "Schwarz",
-        result: header.Result || "*"
+        white: headers.White || "Weiß",
+        black: headers.Black || "Schwarz"
     };
 }
 
@@ -104,15 +95,14 @@ export async function analyseTree(
     const chain = getNodeChain(root);
 
     try {
-        for (let i = 0; i < chain.length; i++) {
-            const node = chain[i];
+        for (const [index, node] of chain.entries()) {
             const board = new Chess(node.state.fen);
-            const hasLegalMoves = board.moves().length > 0;
+            const legalMoves = board.moves().length;
 
-            let lines = hasLegalMoves
+            let lines: EngineLine[] = legalMoves > 0
                 ? await engine.evaluate(node.state.fen, {
                     depth: options.depth,
-                    lines: board.moves().length > 1 ? 2 : 1
+                    lines: legalMoves > 1 ? 2 : 1
                 })
                 : [];
 
@@ -134,7 +124,7 @@ export async function analyseTree(
 
             node.state.opening = getOpeningName(node.state.fen);
 
-            options.onProgress?.({ done: i + 1, total: chain.length });
+            options.onProgress?.({ done: index + 1, total: chain.length });
         }
 
         getGameAnalysis(root, {
@@ -148,8 +138,7 @@ export async function analyseTree(
 }
 
 export function summariseGame(root: StateTreeNode): GameSummary {
-    const chain = getNodeChain(root);
-    const nodes = chain.filter(node => node.parent);
+    const nodes = getNodeChain(root).filter(node => node.parent);
     const accuracy = getGameAccuracy(root);
 
     const counts: GameSummary["counts"] = { white: {}, black: {} };
@@ -170,6 +159,6 @@ export function summariseGame(root: StateTreeNode): GameSummary {
         blackAccuracy: Number.isFinite(accuracy.black) ? accuracy.black : 0,
         counts,
         moveCount: nodes.length,
-        opening: chain.at(-1)?.state.opening
+        opening: getNodeChain(root).at(-1)?.state.opening
     };
 }

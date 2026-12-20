@@ -1,16 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { Chess, PieceSymbol, Square } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { Arrow, Piece } from "react-chessboard/dist/chessboard/types";
 
-import { findNodeRecursively } from "@core/types/game/position/StateTreeNode";
-import Evaluation from "@core/types/game/position/Evaluation";
-import {
-    isMovePromotion,
-    parseUciMove,
-    stringifyEvaluation
-} from "@core/lib/utils/chess";
+import { isMovePromotion, parseUciMove, stringifyEvaluation } from "@core/chess";
+import { findNodeById } from "@core/tree";
+import { Evaluation } from "@core/types";
 import { useAppStore } from "@/store";
+import type { StepTarget } from "@/store";
 
 function evaluationShare(evaluation: Evaluation) {
     if (evaluation.type === "mate") {
@@ -38,6 +35,36 @@ function EvalBar({ share, flipped }: { share: number; flipped: boolean }) {
     );
 }
 
+function PlayerLabel({
+    name,
+    colour,
+    isTurn
+}: {
+    name: string;
+    colour: "white" | "black";
+    isTurn: boolean;
+}) {
+    return (
+        <>
+            <span className="player-dot" data-colour={colour} />
+            <span className="player-name">{name}</span>
+            {isTurn && <span className="turn-tag">am Zug</span>}
+        </>
+    );
+}
+
+const NAV_BUTTONS: {
+    target: StepTarget;
+    icon: string;
+    label: string;
+    usesPrev: boolean;
+}[] = [
+    { target: "start", icon: "⏮", label: "Zum Anfang", usesPrev: true },
+    { target: "prev", icon: "◀", label: "Zug zurück", usesPrev: true },
+    { target: "next", icon: "▶", label: "Zug vor", usesPrev: false },
+    { target: "end", icon: "⏭", label: "Zum Ende", usesPrev: false }
+];
+
 function getPieceType(piece: string) {
     return piece.charAt(1).toLowerCase() as PieceSymbol;
 }
@@ -52,15 +79,15 @@ function BoardPanel() {
     const whiteName = useAppStore(state => state.whiteName);
     const blackName = useAppStore(state => state.blackName);
 
-    const node = useMemo(() => findNodeRecursively(
-        root,
-        candidate => candidate.id === currentNodeId
-    ) ?? root, [root, currentNodeId]);
+    const node = useMemo(
+        () => findNodeById(root, currentNodeId),
+        [root, currentNodeId]
+    );
 
     const fen = node.state.fen;
     const chess = useMemo(() => new Chess(fen), [fen]);
 
-    const hasPrev = !!node.parent;
+    const hasPrev = Boolean(node.parent);
     const hasNext = node.children.length > 0;
 
     const [selected, setSelected] = useState<Square | null>(null);
@@ -83,9 +110,7 @@ function BoardPanel() {
         function measure() {
             if (!element) return;
             const width = element.clientWidth;
-            setBoardSize(
-                Math.max(240, Math.floor(Math.min(width - 30, 600)))
-            );
+            setBoardSize(Math.max(240, Math.floor(Math.min(width - 30, 600))));
         }
 
         measure();
@@ -109,12 +134,10 @@ function BoardPanel() {
     }, [selected, chess]);
 
     const squareStyles = useMemo(() => {
-        const styles: Record<string, React.CSSProperties> = {};
+        const styles: Record<string, CSSProperties> = {};
 
         if (selected) {
-            styles[selected] = {
-                backgroundColor: "rgba(255, 196, 0, 0.5)"
-            };
+            styles[selected] = { backgroundColor: "rgba(255, 196, 0, 0.5)" };
         }
 
         legalTargets.forEach(square => {
@@ -206,9 +229,11 @@ function BoardPanel() {
         <div className="board-panel">
             <div className="board-measure" ref={measureRef}>
                 <div className="player-bar" style={{ width: totalWidth }}>
-                    <span className="player-dot" data-colour={topIsWhite ? "white" : "black"} />
-                    <span className="player-name">{topName}</span>
-                    {topTurn && <span className="turn-tag">am Zug</span>}
+                    <PlayerLabel
+                        name={topName}
+                        colour={topIsWhite ? "white" : "black"}
+                        isTurn={topTurn}
+                    />
                 </div>
 
                 <div className="board-row" style={{ width: totalWidth }}>
@@ -230,12 +255,8 @@ function BoardPanel() {
                             arePiecesDraggable
                             customSquareStyles={squareStyles}
                             customArrows={arrows}
-                            customLightSquareStyle={{
-                                backgroundColor: "#eeeed2"
-                            }}
-                            customDarkSquareStyle={{
-                                backgroundColor: "#6f9358"
-                            }}
+                            customLightSquareStyle={{ backgroundColor: "#eeeed2" }}
+                            customDarkSquareStyle={{ backgroundColor: "#6f9358" }}
                             customBoardStyle={{
                                 borderRadius: "8px",
                                 boxShadow: "0 14px 34px rgba(0, 0, 0, 0.45)"
@@ -247,9 +268,11 @@ function BoardPanel() {
 
                 <div className="player-bar bottom-row" style={{ width: totalWidth }}>
                     <span className="player-main">
-                        <span className="player-dot" data-colour={topIsWhite ? "black" : "white"} />
-                        <span className="player-name">{bottomName}</span>
-                        {bottomTurn && <span className="turn-tag">am Zug</span>}
+                        <PlayerLabel
+                            name={bottomName}
+                            colour={topIsWhite ? "black" : "white"}
+                            isTurn={bottomTurn}
+                        />
                     </span>
                     {evaluation && (
                         <span className="eval-text">
@@ -259,42 +282,18 @@ function BoardPanel() {
                 </div>
 
                 <div className="nav-controls" style={{ width: totalWidth }}>
-                    <button
-                        className="nav-btn"
-                        onClick={() => step("start")}
-                        disabled={!hasPrev}
-                        title="Zum Anfang"
-                        aria-label="Zum Anfang"
-                    >
-                        ⏮
-                    </button>
-                    <button
-                        className="nav-btn"
-                        onClick={() => step("prev")}
-                        disabled={!hasPrev}
-                        title="Zug zurück"
-                        aria-label="Zug zurück"
-                    >
-                        ◀
-                    </button>
-                    <button
-                        className="nav-btn"
-                        onClick={() => step("next")}
-                        disabled={!hasNext}
-                        title="Zug vor"
-                        aria-label="Zug vor"
-                    >
-                        ▶
-                    </button>
-                    <button
-                        className="nav-btn"
-                        onClick={() => step("end")}
-                        disabled={!hasNext}
-                        title="Zum Ende"
-                        aria-label="Zum Ende"
-                    >
-                        ⏭
-                    </button>
+                    {NAV_BUTTONS.map(button => (
+                        <button
+                            key={button.target}
+                            className="nav-btn"
+                            onClick={() => step(button.target)}
+                            disabled={button.usesPrev ? !hasPrev : !hasNext}
+                            title={button.label}
+                            aria-label={button.label}
+                        >
+                            {button.icon}
+                        </button>
+                    ))}
                 </div>
             </div>
         </div>

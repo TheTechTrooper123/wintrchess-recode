@@ -1,10 +1,7 @@
 import { cloneDeep } from "lodash-es";
 
-import { getNodeChain } from "@core/types/game/position/StateTreeNode";
-import {
-    analyseTree,
-    summariseGame
-} from "@/lib/analysis";
+import { getNodeChain } from "@core/tree";
+import { analyseTree, summariseGame } from "@/lib/analysis";
 import { useAppStore } from "@/store";
 
 /** Runs the full game analysis: engine evaluations and move classification. */
@@ -33,15 +30,12 @@ export function useAnalysis() {
                 }
             });
 
-            const summary = summariseGame(state.root);
-
             useAppStore.setState({
                 root: cloneDeep(state.root),
-                summary,
+                summary: summariseGame(state.root),
                 analysing: false
             });
-        } catch (error) {
-            console.error(error);
+        } catch {
             useAppStore.setState({ analysing: false });
         }
     }

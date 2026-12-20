@@ -1,8 +1,9 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 
-import { findNodeRecursively } from "@core/types/game/position/StateTreeNode";
-import { useAppStore } from "@/store";
+import { findNodeById } from "@core/tree";
 import { classificationInfo } from "@/lib/classifications";
+import { clampPercent } from "@/lib/format";
+import { useAppStore } from "@/store";
 import MoveList from "./MoveList";
 import EnginePanel from "./EnginePanel";
 import SummarySection from "./SummarySection";
@@ -11,10 +12,10 @@ function CurrentMoveCard() {
     const root = useAppStore(state => state.root);
     const currentNodeId = useAppStore(state => state.currentNodeId);
 
-    const node = useMemo(() => findNodeRecursively(
-        root,
-        candidate => candidate.id === currentNodeId
-    ) ?? root, [root, currentNodeId]);
+    const node = useMemo(
+        () => findNodeById(root, currentNodeId),
+        [root, currentNodeId]
+    );
 
     const classification = node.state.classification;
     const info = classification ? classificationInfo[classification] : null;
@@ -47,10 +48,7 @@ function CurrentMoveCard() {
 
                 {node.state.accuracy != null && (
                     <span className="current-accuracy">
-                        {Math.max(
-                            0,
-                            Math.min(100, Math.round(node.state.accuracy))
-                        )} % Genauigkeit
+                        {clampPercent(node.state.accuracy)} % Genauigkeit
                     </span>
                 )}
             </div>

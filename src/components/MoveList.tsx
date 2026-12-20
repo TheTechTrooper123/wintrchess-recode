@@ -1,13 +1,11 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 
-import PieceColour from "@core/constants/PieceColour";
-import {
-    StateTreeNode,
-    getNodeChain,
-    getNodeMoveNumber
-} from "@core/types/game/position/StateTreeNode";
-import { useAppStore } from "@/store";
+import { PieceColour } from "@core/constants";
+import { getNodeChain, getNodeMoveNumber } from "@core/tree";
+import { StateTreeNode } from "@core/types";
 import { classificationInfo } from "@/lib/classifications";
+import { clampPercent } from "@/lib/format";
+import { useAppStore } from "@/store";
 
 interface MoveRow {
     number: number;
@@ -43,10 +41,7 @@ function MoveCell({
             <span className="move-san">{node.state.move.san}</span>
             {node.state.accuracy != null && (
                 <span className="move-accuracy">
-                    {Math.max(
-                        0,
-                        Math.min(100, Math.round(node.state.accuracy))
-                    )}
+                    {clampPercent(node.state.accuracy)}
                 </span>
             )}
         </button>
@@ -76,11 +71,7 @@ function MoveList() {
 
             let row = result.at(-1);
 
-            if (
-                !row
-                || row.number !== number
-                || (colour === "white" && row.white)
-            ) {
+            if (!row || row.number !== number || (colour === "white" && row.white)) {
                 row = { number };
                 result.push(row);
             }

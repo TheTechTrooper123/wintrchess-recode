@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
 
-import { findNodeRecursively } from "@core/types/game/position/StateTreeNode";
+import { findNodeById } from "@core/tree";
+import { MAX_REALTIME_DEPTH, getRealtimeEngine } from "@/lib/engine";
 import { useAppStore } from "@/store";
-import { getRealtimeEngine } from "@/lib/engine";
 
 /** Evaluates the position of the current node with the engine. */
 export function useRealtimeAnalysis() {
@@ -12,29 +12,22 @@ export function useRealtimeAnalysis() {
     const analysing = useAppStore(state => state.analysing);
     const gameVersion = useAppStore(state => state.gameVersion);
 
-    const fen = useMemo(() => {
-        const node = findNodeRecursively(
-            root,
-            candidate => candidate.id === currentNodeId
-        ) ?? root;
-
-        return node.state.fen;
-    }, [root, currentNodeId]);
+    const fen = useMemo(
+        () => findNodeById(root, currentNodeId).state.fen,
+        [root, currentNodeId]
+    );
 
     useEffect(() => {
         if (analysing) return;
 
         const engine = getRealtimeEngine();
         let cancelled = false;
-        let started = false;
 
         useAppStore.setState({ engineThinking: true });
 
         const timer = window.setTimeout(() => {
-            started = true;
-
             engine.evaluate(fen, {
-                depth: Math.min(depth, 14),
+                depth: Math.min(depth, MAX_REALTIME_DEPTH),
                 lines: 1
             }).then(lines => {
                 if (cancelled) return;
@@ -53,9 +46,7 @@ export function useRealtimeAnalysis() {
         return () => {
             cancelled = true;
             window.clearTimeout(timer);
-
-            if (started) engine.stop();
-
+            engine.stop();
             useAppStore.setState({ engineThinking: false });
         };
     }, [fen, depth, analysing, gameVersion]);

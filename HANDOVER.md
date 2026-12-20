@@ -1,15 +1,15 @@
-# Übergabe: wintrchess-recode
+# Übergabe: schach-analyse
 
 Stand: 20.12.2026. Diese Übergabe beschreibt das Projekt, den aktuellen Stand
 und die nächsten Schritte für einen neuen Agenten.
 
 ## 1. Ziel und Repo
 
-- `wintrcat/wintrchess` wird in ein eigenes Repo neu geschrieben:
-  `https://github.com/TheTechTrooper123/wintrchess-recode` (Branch `main`).
+- Eigenes Repo: `https://github.com/TheTechTrooper123/wintrchess-recode`
+  (Branch `main`).
 - Die Oberfläche (Frontend) steht zuerst. Alles läuft im Browser, ohne Server
   und ohne Datenbank.
-- Lizenz: GPL-3.0 (geerbt von WintrChess, `LICENSE` liegt bei).
+- Lizenz: GPL-3.0 (`LICENSE` liegt bei).
 - Live: `https://schach-analyse.ddnsfree.com` (Dynu-Domain), außerdem
   `https://wintrchess-recode-till12.vercel.app`.
 
@@ -17,7 +17,7 @@ und die nächsten Schritte für einen neuen Agenten.
 
 Alle Änderungen sind committet und gepusht. Letzter Commit: `e02abc6`.
 
-- Vite + React 18 + TypeScript + Zustand, alles in `wintrchess-recode/`.
+- Vite + React 18 + TypeScript + Zustand.
 - Brett mit Drag & Drop und Klick-Zügen, Zugliste, Übersicht, dunkles Layout.
 - Partie laden per PGN oder FEN, zwei Beispielpartien.
 - Stockfish 17 Lite als Web Worker (`public/engines/stockfish-17-lite-single.js`
@@ -69,8 +69,7 @@ Alle Änderungen sind committet und gepusht. Letzter Commit: `e02abc6`.
   CNAME an der Wurzel auf `cname.vercel-dns.com` (TTL 600). In Vercel
   verifiziert, HTTPS funktioniert. Das Dynu-Konto hat ein Free-Limit von 4
   Domains; aktuell sind 4 belegt (discord-index-api, sudoku-game,
-  market-watchlist, schach-analyse). Die frühere Domain
-  `wintrchess.ddnsfree.com` wurde gelöscht.
+  market-watchlist, schach-analyse).
 - Dynu-API-Key liegt in `/home/tills/dev/tool-box/.env`
   (`DYNU_API_KEY`), das Verwaltungsskript ist
   `/home/tills/dev/tool-box/projekt_manager.sh`.
@@ -83,7 +82,7 @@ Alle Änderungen sind committet und gepusht. Letzter Commit: `e02abc6`.
 ## 4. Dateien, die man kennen muss
 
 ```
-wintrchess-recode/
+projektordner/
   vite.config.ts            Dev-/Preview-Server + Chess.com-Proxy (curl)
   src/store.ts              Zustand-Store: Knoten, Spielernamen, flipped,
                             gameVersion, step(), loadGame(), newGame()
@@ -95,17 +94,19 @@ wintrchess-recode/
   src/lib/engine.ts         Stockfish-Worker; getRealtimeEngine() = Singleton
   src/components/BoardPanel.tsx      Brett, Eval-Balken, Spielerleisten,
                                      Navigationsknöpfe
-  src/components/LoadGameDialog.tsx  PGN/FEN/Chess.com laden; setzt flipped
+  src/components/LoadGameDialog.tsx  PGN/FEN laden; setzt flipped
+  src/components/ChessComSearch.tsx  Chess.com-Suche im Dialog
   src/styles.css            Layout, .eval-bar, .nav-controls/.nav-btn
-  src/core/                 Analyse-Logik aus WintrChess (GPL, nicht ändern
-                            ohne Grund)
+  src/core/                 Analyse-Logik in wenigen Modulen:
+                            constants.ts, types.ts, tree.ts, chess.ts,
+                            openings.ts, analysis/ (Klassifizierung,
+                            Genauigkeit, Stellungssicherheit)
   public/engines/           Stockfish 17 Lite (JS + WASM)
 ```
 
 ## 5. Starten und prüfen
 
 ```sh
-cd wintrchess-recode
 npm install
 npm run dev       # http://localhost:5173
 npm run build     # tsc --noEmit && vite build

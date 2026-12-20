@@ -1,17 +1,9 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
-import {
-    createTreeFromFen,
-    parsePgn
-} from "@/lib/analysis";
-import {
-    ChessComError,
-    ChessComGame,
-    fetchChessComGames,
-    formatTimeClass
-} from "@/lib/chesscom";
+import { createTreeFromFen, parsePgn } from "@/lib/analysis";
 import { samples } from "@/lib/samples";
 import { useAppStore } from "@/store";
+import ChessComSearch from "./ChessComSearch";
 
 interface LoadGameDialogProps {
     onClose: () => void;
@@ -19,41 +11,31 @@ interface LoadGameDialogProps {
 
 type Tab = "pgn" | "fen" | "chesscom";
 
-const monthNames = [
-    "Januar", "Februar", "März", "April", "Mai", "Juni",
-    "Juli", "August", "September", "Oktober", "November", "Dezember"
-];
+const TABS: Tab[] = ["pgn", "fen", "chesscom"];
+const TAB_LABELS: Record<Tab, string> = {
+    pgn: "PGN",
+    fen: "FEN",
+    chesscom: "Chess.com"
+};
 
 function LoadGameDialog({ onClose }: LoadGameDialogProps) {
     const loadGame = useAppStore(state => state.loadGame);
-
-    const now = new Date();
-    const currentYear = now.getFullYear();
 
     const [tab, setTab] = useState<Tab>("pgn");
     const [pgn, setPgn] = useState("");
     const [fen, setFen] = useState("");
     const [error, setError] = useState<string | null>(null);
 
-    const [username, setUsername] = useState("");
-    const [month, setMonth] = useState(now.getMonth() + 1);
-    const [year, setYear] = useState(currentYear);
-    const [searching, setSearching] = useState(false);
-    const [games, setGames] = useState<ChessComGame[] | null>(null);
-    const [searchNote, setSearchNote] = useState<string | null>(null);
-
-    const years: number[] = [];
-    for (let y = currentYear; y >= currentYear - 10; y--) years.push(y);
+    function showError(err: unknown) {
+        setError(err instanceof Error ? err.message : "Unbekannter Fehler.");
+    }
 
     function loadPgnText(text: string, flipped?: boolean) {
         try {
-            const game = parsePgn(text);
-            loadGame({ ...game, flipped });
+            loadGame({ ...parsePgn(text), flipped });
             onClose();
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Unbekannter Fehler."
-            );
+            showError(err);
         }
     }
 
@@ -65,7 +47,6 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
                 setError("Bitte ein PGN einfügen.");
                 return;
             }
-
             loadPgnText(pgn);
             return;
         }
@@ -73,62 +54,15 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
         if (tab === "chesscom") return;
 
         try {
-            const root = createTreeFromFen(fen.trim());
-
             loadGame({
-                root,
+                root: createTreeFromFen(fen.trim()),
                 white: "Weiß",
-                black: "Schwarz",
-                result: "*"
+                black: "Schwarz"
             });
             onClose();
         } catch {
             setError("Ungültige FEN-Stellung.");
         }
-    }
-
-    async function searchGames() {
-        setError(null);
-        setSearchNote(null);
-        setGames(null);
-
-        if (!username.trim()) {
-            setError("Bitte einen Chess.com-Benutzernamen eingeben.");
-            return;
-        }
-
-        setSearching(true);
-
-        try {
-            const result = await fetchChessComGames(username, year, month);
-            setGames(result);
-
-            if (result.length === 0) {
-                setSearchNote(
-                    `Keine Standard-Schach-Partien für „${username.trim()}“ `
-                    + `im ${monthNames[month - 1]} ${year} gefunden.`
-                );
-            }
-        } catch (err) {
-            setError(
-                err instanceof ChessComError || err instanceof Error
-                    ? err.message
-                    : "Unbekannter Fehler."
-            );
-        } finally {
-            setSearching(false);
-        }
-    }
-
-    function chooseGame(game: ChessComGame) {
-        setError(null);
-
-        // Put the searched player at the bottom of the board.
-        const me = username.trim().toLowerCase();
-        const flipped = game.black.trim().toLowerCase() === me
-            && game.white.trim().toLowerCase() !== me;
-
-        loadPgnText(game.pgn, flipped);
     }
 
     function selectTab(next: Tab) {
@@ -156,24 +90,15 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
                 </div>
 
                 <div className="tabs">
-                    <button
-                        className={tab === "pgn" ? "tab active" : "tab"}
-                        onClick={() => selectTab("pgn")}
-                    >
-                        PGN
-                    </button>
-                    <button
-                        className={tab === "fen" ? "tab active" : "tab"}
-                        onClick={() => selectTab("fen")}
-                    >
-                        FEN
-                    </button>
-                    <button
-                        className={tab === "chesscom" ? "tab active" : "tab"}
-                        onClick={() => selectTab("chesscom")}
-                    >
-                        Chess.com
-                    </button>
+                    {TABS.map(tabName => (
+                        <button
+                            key={tabName}
+                            className={tab === tabName ? "tab active" : "tab"}
+                            onClick={() => selectTab(tabName)}
+                        >
+                            {TAB_LABELS[tabName]}
+                        </button>
+                    ))}
                 </div>
 
                 {tab === "pgn" && (
@@ -203,88 +128,10 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
                 )}
 
                 {tab === "chesscom" && (
-                    <div className="cc-panel">
-                        <div className="cc-fields">
-                            <input
-                                className="text-input"
-                                type="text"
-                                placeholder="Chess.com-Benutzername"
-                                value={username}
-                                onChange={event => setUsername(event.target.value)}
-                                onKeyDown={event => {
-                                    if (event.key === "Enter") searchGames();
-                                }}
-                                spellCheck={false}
-                                autoFocus
-                            />
-                            <select
-                                className="text-input select"
-                                value={month}
-                                onChange={event => setMonth(Number(event.target.value))}
-                                aria-label="Monat"
-                            >
-                                {monthNames.map((name, index) => (
-                                    <option key={name} value={index + 1}>
-                                        {name}
-                                    </option>
-                                ))}
-                            </select>
-                            <select
-                                className="text-input select"
-                                value={year}
-                                onChange={event => setYear(Number(event.target.value))}
-                                aria-label="Jahr"
-                            >
-                                {years.map(y => (
-                                    <option key={y} value={y}>{y}</option>
-                                ))}
-                            </select>
-                            <button
-                                className="btn primary"
-                                onClick={() => searchGames()}
-                                disabled={searching}
-                            >
-                                {searching ? "Suche…" : "Suchen"}
-                            </button>
-                        </div>
-
-                        {searching && (
-                            <p className="cc-note">
-                                <span className="spinner" /> Partien werden geladen…
-                            </p>
-                        )}
-
-                        {searchNote && <p className="cc-note">{searchNote}</p>}
-
-                        {games && games.length > 0 && (
-                            <div className="game-list">
-                                {games.map(game => (
-                                    <button
-                                        key={game.url || game.pgn.slice(0, 60)}
-                                        className="game-item"
-                                        onClick={() => chooseGame(game)}
-                                    >
-                                        <span className="game-players">
-                                            <span className="game-white">
-                                                {game.white}
-                                            </span>
-                                            {" – "}
-                                            <span className="game-black">
-                                                {game.black}
-                                            </span>
-                                        </span>
-                                        <span className="game-meta">
-                                            {game.endTime > 0
-                                                && new Date(game.endTime * 1000)
-                                                    .toLocaleDateString("de-DE")}
-                                            {game.timeClass
-                                                && ` · ${formatTimeClass(game.timeClass)}`}
-                                        </span>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                    <ChessComSearch
+                        onSelectGame={loadPgnText}
+                        onError={setError}
+                    />
                 )}
 
                 {error && <p className="error">{error}</p>}

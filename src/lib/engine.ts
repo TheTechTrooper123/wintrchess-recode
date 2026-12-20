@@ -1,19 +1,38 @@
 import { Chess } from "chess.js";
 
-import EngineVersion from "@core/constants/EngineVersion";
-import { EngineLine } from "@core/types/game/position/EngineLine";
+import { EngineVersion } from "@core/constants";
+import { EngineLine, Evaluation } from "@core/types";
 
 export const ENGINE_URL = "/engines/stockfish-17-lite-single.js";
 
-const uciEvaluationTypes: Record<string, "centipawn" | "mate" | undefined> = {
-    cp: "centipawn",
-    mate: "mate"
-};
+/** Live evaluation never searches deeper than this. */
+export const MAX_REALTIME_DEPTH = 14;
 
 export interface EvaluateOptions {
     depth: number;
     lines?: number;
-    onUpdate?: (lines: EngineLine[]) => void;
+}
+
+const SCORE_TYPES: Record<string, Evaluation["type"] | undefined> = {
+    cp: "centipawn",
+    mate: "mate"
+};
+
+/** Convert a UCI principal variation into SAN moves for the given FEN. */
+function parsePrincipalVariation(fen: string, pvText: string): EngineLine["moves"] {
+    const moves: EngineLine["moves"] = [];
+    const board = new Chess(fen);
+
+    for (const uci of pvText.trim().split(/\s+/).filter(Boolean)) {
+        try {
+            const move = board.move(uci);
+            moves.push({ san: move.san, uci });
+        } catch {
+            break;
+        }
+    }
+
+    return moves;
 }
 
 /**
@@ -52,9 +71,7 @@ export default class Engine {
 
     /** Stop the search that is currently running, if there is one. */
     stop() {
-        if (this.running) {
-            this.worker.postMessage("stop");
-        }
+        if (this.running) this.worker.postMessage("stop");
     }
 
     private async run(
@@ -65,6 +82,7 @@ export default class Engine {
         if (this.destroyed) return [];
 
         const multiPv = Math.max(1, options.lines || 1);
+        const whiteToMove = new Chess(fen).turn() === "w";
 
         return new Promise(resolve => {
             const found = new Map<number, EngineLine>();
@@ -85,69 +103,47 @@ export default class Engine {
                     return;
                 }
 
-                if (!message.startsWith("info depth")) return;
-                if (message.includes("currmove")) return;
                 if (
-                    message.includes("upperbound")
+                    !message.startsWith("info depth")
+                    || message.includes("currmove")
+                    || message.includes("upperbound")
                     || message.includes("lowerbound")
                 ) return;
 
                 const depthMatch = message.match(/ depth (\d+)/);
                 const scoreMatch = message.match(/score (cp|mate) (-?\d+)/);
-
                 if (!depthMatch || !scoreMatch) return;
 
-                const depth = parseInt(depthMatch[1]);
+                const evaluationType = SCORE_TYPES[scoreMatch[1]];
+                if (!evaluationType) return;
+
                 const index = parseInt(
                     message.match(/ multipv (\d+)/)?.[1] || "1"
                 ) || 1;
                 if (index > multiPv) return;
 
-                const evaluationType = uciEvaluationTypes[scoreMatch[1]];
-                if (!evaluationType) return;
-
-                let value = parseInt(scoreMatch[2]);
-
                 // Engine scores are from the side to move. Make them White's.
-                if (new Chess(fen).turn() === "b") value = -value;
+                const rawValue = parseInt(scoreMatch[2]);
+                const value = whiteToMove ? rawValue : -rawValue;
 
-                const pv = (message.match(/ pv (.+)$/)?.[1] || "")
-                    .trim()
-                    .split(/\s+/)
-                    .filter(Boolean);
-
-                const moves: { san: string; uci: string }[] = [];
-                const pvBoard = new Chess(fen);
-
-                for (const uci of pv) {
-                    try {
-                        const move = pvBoard.move(uci);
-                        moves.push({ san: move.san, uci });
-                    } catch {
-                        break;
-                    }
-                }
-
+                const moves = parsePrincipalVariation(
+                    fen,
+                    message.match(/ pv (.+)$/)?.[1] || ""
+                );
                 if (moves.length === 0) return;
 
                 found.set(index, {
                     evaluation: { type: evaluationType, value },
                     source: EngineVersion.STOCKFISH_17_LITE,
-                    depth,
+                    depth: parseInt(depthMatch[1]),
                     index,
                     moves
                 });
-
-                options.onUpdate?.(
-                    [...found.values()].sort((a, b) => a.index - b.index)
-                );
             };
 
             this.running = true;
             this.worker.addEventListener("message", onMessage);
-            this.worker.postMessage(
-                `setoption name MultiPV value ${multiPv}`
-            );
+            this.worker.postMessage(`setoption name MultiPV value ${multiPv}`);
             this.worker.postMessage(`position fen ${fen}`);
             this.worker.postMessage(`go depth ${options.depth}`);
         });

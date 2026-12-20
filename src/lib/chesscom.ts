@@ -4,21 +4,30 @@ export interface ChessComGame {
     timeClass: string;
     white: string;
     black: string;
-    result: string;
     endTime: number;
 }
 
 export class ChessComError extends Error {}
 
-const timeClassLabels: Record<string, string> = {
+interface RawChessComGame {
+    url?: string;
+    pgn?: string;
+    time_class?: string;
+    rules?: string;
+    end_time?: number;
+    white?: { username?: string };
+    black?: { username?: string };
+}
+
+const TIME_CLASS_LABELS: Record<string, string> = {
     bullet: "Bullet",
     blitz: "Blitz",
     rapid: "Rapid",
     daily: "Täglich"
 };
 
-export function formatTimeClass(timeClass: string): string {
-    return timeClassLabels[timeClass] ?? timeClass;
+export function formatTimeClass(timeClass: string) {
+    return TIME_CLASS_LABELS[timeClass] ?? timeClass;
 }
 
 const DIRECT_BASE = "https://api.chess.com";
@@ -27,8 +36,8 @@ const PROXY_BASE = "/chesscom-api";
 /**
  * Fetch a path from the Chess.com API. In development the Vite proxy is
  * used first because the direct call may be blocked by Cloudflare. In
- * production the browser calls the API directly (Cloudflare allows normal
- * browsers); the proxy path stays as a fallback.
+ * production the browser calls the API directly; the proxy path stays as
+ * a fallback.
  */
 async function fetchChessCom(path: string): Promise<Response> {
     const bases = import.meta.env.DEV
@@ -40,8 +49,8 @@ async function fetchChessCom(path: string): Promise<Response> {
             const response = await fetch(base + path);
 
             // A static host answers unknown paths with HTML (the index page).
-            const type = response.headers.get("content-type") ?? "";
-            if (response.ok && !type.includes("json")) continue;
+            const contentType = response.headers.get("content-type") ?? "";
+            if (response.ok && !contentType.includes("json")) continue;
 
             return response;
         } catch {
@@ -54,31 +63,37 @@ async function fetchChessCom(path: string): Promise<Response> {
     );
 }
 
-/**
- * Load the games of a player for one month from the public Chess.com API.
- */
+function toChessComGame(game: RawChessComGame): ChessComGame {
+    return {
+        url: game.url ?? "",
+        pgn: game.pgn ?? "",
+        timeClass: game.time_class ?? "",
+        white: game.white?.username ?? "Weiß",
+        black: game.black?.username ?? "Schwarz",
+        endTime: game.end_time ?? 0
+    };
+}
+
+/** Fetch the standard chess games of a player for one month. */
 export async function fetchChessComGames(
     username: string,
     year: number,
     month: number
 ): Promise<ChessComGame[]> {
     const user = username.trim().toLowerCase();
-
     if (!user) {
         throw new ChessComError("Bitte einen Chess.com-Benutzernamen eingeben.");
     }
 
     const monthPart = String(month).padStart(2, "0");
-    const path = "/pub/player/"
-        + `${encodeURIComponent(user)}/games/${year}/${monthPart}`;
-
+    const path = `/pub/player/${encodeURIComponent(user)}/games/${year}/${monthPart}`;
     const response = await fetchChessCom(path);
 
     if (response.status === 404) {
         // Could be an unknown user or a month without games.
         try {
             const userResponse = await fetchChessCom(
-                "/pub/player/" + encodeURIComponent(user)
+                `/pub/player/${encodeURIComponent(user)}`
             );
 
             if (userResponse.status === 404) {
@@ -97,7 +112,7 @@ export async function fetchChessComGames(
         );
     }
 
-    let data: unknown;
+    let data: { games?: unknown[] };
 
     try {
         data = await response.json();
@@ -105,38 +120,11 @@ export async function fetchChessComGames(
         throw new ChessComError("Antwort von Chess.com konnte nicht gelesen werden.");
     }
 
-    const rawGames = (
-        data as { games?: unknown[] }
-    )?.games;
+    if (!Array.isArray(data?.games)) return [];
 
-    if (!Array.isArray(rawGames)) return [];
-
-    return rawGames
-        .filter(game => {
-            const rules = (game as { rules?: string }).rules;
-            return !rules || rules === "chess";
-        })
-        .map(game => {
-            const g = game as {
-                url?: string;
-                pgn?: string;
-                time_class?: string;
-                rules?: string;
-                end_time?: number;
-                white?: { username?: string };
-                black?: { username?: string };
-            };
-
-            return {
-                url: g.url ?? "",
-                pgn: g.pgn ?? "",
-                timeClass: g.time_class ?? "",
-                white: g.white?.username ?? "Weiß",
-                black: g.black?.username ?? "Schwarz",
-                result: "*",
-                endTime: g.end_time ?? 0
-            };
-        })
+    return (data.games as RawChessComGame[])
+        .filter(game => !game.rules || game.rules === "chess")
+        .map(toChessComGame)
         .filter(game => game.pgn.length > 0)
         .reverse();
 }

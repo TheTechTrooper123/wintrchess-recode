@@ -1,15 +1,8 @@
-import React from "react";
-
-import { Classification } from "@core/constants/Classification";
-import { useAppStore } from "@/store";
 import {
-    classificationInfo,
-    classificationOrder
+    classificationInfo, classificationOrder
 } from "@/lib/classifications";
-
-function clampAccuracy(value: number) {
-    return Math.max(0, Math.min(100, Math.round(value * 10) / 10));
-}
+import { clampPercent } from "@/lib/format";
+import { useAppStore } from "@/store";
 
 function AccuracyCard({
     side,
@@ -24,7 +17,7 @@ function AccuracyCard({
         <div className="accuracy-card">
             <div className="accuracy-side">{side}</div>
             <div className="accuracy-name">{name}</div>
-            <div className="accuracy-value">{clampAccuracy(value)}%</div>
+            <div className="accuracy-value">{clampPercent(value, 1)}%</div>
         </div>
     );
 }

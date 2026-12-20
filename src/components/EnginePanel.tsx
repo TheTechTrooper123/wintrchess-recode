@@ -1,19 +1,19 @@
-import React from "react";
-
-import { stringifyEvaluation } from "@core/lib/utils/chess";
+import { stringifyEvaluation } from "@core/chess";
+import { MAX_REALTIME_DEPTH } from "@/lib/engine";
 import { useAppStore } from "@/store";
 
 function EnginePanel() {
     const lines = useAppStore(state => state.realtimeLines);
     const thinking = useAppStore(state => state.engineThinking);
     const depth = useAppStore(state => state.depth);
+    const displayDepth = Math.min(depth, MAX_REALTIME_DEPTH);
 
     return (
         <div className="engine-panel">
             <div className="engine-head">
                 <span className="panel-title">Engine</span>
                 <span className="engine-meta">
-                    Stockfish 17 Lite · Tiefe {Math.min(depth, 14)}
+                    Stockfish 17 Lite · Tiefe {displayDepth}
                     {thinking && <span className="spinner" />}
                 </span>
             </div>

@@ -1,4 +1,4 @@
-import { Classification } from "@core/constants/Classification";
+import { Classification } from "@core/constants";
 
 export interface ClassificationInfo {
     label: string;

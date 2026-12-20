@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useAppStore } from "@/store";
 import { useAnalysis } from "@/hooks/useAnalysis";
@@ -61,7 +61,7 @@ function App() {
                     <span className="brand-mark">♞</span>
                     <div>
                         <h1>Schach-Analyse</h1>
-                        <p>Frontend-Neufassung auf Basis von WintrChess</p>
+                        <p>Schachpartien lokal im Browser analysieren</p>
                     </div>
                 </div>
 

@@ -1,14 +1,14 @@
-# Schach-Analyse (wintrchess-recode)
+# Schach-Analyse
 
-Eine lokale, neu geschriebene Frontend-Fassung auf Basis von
-[WintrChess](https://github.com/wintrcat/wintrchess). Schachpartien werden
-komplett im Browser analysiert: Stockfish 17 Lite läuft als Web Worker, und die
-Zug-Bewertung (Klassifizierung und Genauigkeit) läuft ohne Server.
+Eine lokale Frontend-Anwendung für Schachpartien. Partien werden komplett im
+Browser analysiert: Stockfish 17 Lite läuft als Web Worker, und die Zug-Bewertung
+(Klassifizierung und Genauigkeit) läuft ohne Server.
 
 ## Funktionen
 
 - Brett mit Drag & Drop und Klick-Zügen (inkl. Umwandlung)
 - Partie laden per PGN oder FEN, zwei Beispielpartien
+- Partie von Chess.com laden (Benutzername, Monat, Jahr)
 - Live-Bewertung der aktuellen Stellung mit Stockfish (Web Worker)
 - Bewertungsbalken, bester Zug als Pfeil, Engine-Hauptvarianten
 - Ganze Partie analysieren: Zug-Klassifizierung (Brillant, Nur-Zug, Bester Zug,
@@ -40,23 +40,27 @@ npm run preview
 
 ```
 src/
-  core/                 Analyse-Logik und Typen, übernommen aus dem
-                        Paket "shared" von WintrChess
-    constants/          Classification, PieceColour, EngineVersion, ...
-    types/              StateTreeNode, EngineLine, Evaluation, ...
-    lib/reporter/       Klassifizierung, Genauigkeit, Erwartungswert
-    lib/utils/          Schach-Hilfsfunktionen
-    resources/          Eröffnungsdatenbank und Startlinien (JSON)
+  core/                 Analyse-Logik und Typen
+    constants.ts        Classification, PieceColour, EngineVersion, ...
+    types.ts            StateTreeNode, EngineLine, Evaluation, ...
+    tree.ts             Zugbaum: Knoten suchen, Kette, Züge anhängen
+    chess.ts            Schach-Hilfsfunktionen und Bewertungstext
+    openings.ts         Eröffnungsnamen
+    analysis/           Klassifizierung, Genauigkeit, Erwartungswert,
+                        Stellungssicherheit und Bedrohungen
+    resources/          Eröffnungsdatenbank (JSON)
   lib/
     engine.ts           Stockfish-Worker-Anbindung
     analysis.ts         PGN/FEN einlesen, Analyse und Zusammenfassung
     classifications.ts  Deutsche Namen, Farben und Icons
+    chesscom.ts         Chess.com-API abrufen
+    format.ts           Prozentwerte runden
     samples.ts          Beispielpartien
   hooks/
     useAnalysis.ts          Ablauf der ganzen Partieanalyse
     useRealtimeAnalysis.ts  Live-Bewertung der aktuellen Stellung
   components/           BoardPanel, SidePanel, MoveList, EnginePanel,
-                        SummarySection, LoadGameDialog
+                        SummarySection, LoadGameDialog, ChessComSearch
   store.ts              Zustand-Store
   App.tsx               Kopfzeile, Tastatursteuerung, Layout
 public/
@@ -70,15 +74,11 @@ public/
    (MultiPV 2, gewählte Tiefe).
 2. Die Engine-Antworten werden als `EngineLine` an den Knoten des Zugbaums
    (`StateTreeNode`) gehängt.
-3. `getGameAnalysis` aus `src/core/lib/reporter` klassifiziert jeden Zug und
-   berechnet die Genauigkeit.
+3. `getGameAnalysis` aus `src/core/analysis/report.ts` klassifiziert jeden
+   Zug und berechnet die Genauigkeit.
 4. Die Oberfläche zeigt Bewertung, Zugliste, Genauigkeit und Übersicht an.
 
-## Herkunft und Lizenz
+## Lizenz
 
-Dieses Projekt ist eine eigenständige Neufassung, die auf Code und Ideen von
-[WintrChess](https://github.com/wintrcat/wintrchess) von wintrcat aufbaut.
-Die Analyse-Logik in `src/core` und die Engine-Dateien in `public/engines`
-stammen aus diesem Projekt. WintrChess steht unter der GNU General Public
-License v3.0. Deshalb steht auch dieses Projekt unter GPL-3.0 (siehe
+Dieses Projekt steht unter der GNU General Public License v3.0 (siehe
 `LICENSE`). Die Engine ist Stockfish 17 (GPL-3.0).

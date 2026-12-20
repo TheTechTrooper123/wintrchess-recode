@@ -1,16 +1,33 @@
-import { Chess, WHITE } from "chess.js";
+import { Chess, Move as ChessMove, WHITE } from "chess.js";
+import { maxBy } from "lodash-es";
 
-import { StateTreeNode } from "@core/types/game/position/StateTreeNode";
-import { EngineLine, getLineGroupSibling, getTopEngineLine } from "@core/types/game/position/EngineLine";
-import { RawMove } from "../types/RawMove";
-import {
-    ExtractedCurrentNode,
-    ExtractedPreviousNode
-} from "../types/ExtractedNode";
-import { adaptPieceColour } from "@core/constants/PieceColour";
-import { getSubjectiveEvaluation } from "@core/lib/utils/chess";
+import { adaptPieceColour } from "../constants";
+import { BoardState, EngineLine, Evaluation, StateTreeNode } from "../types";
+import { getSubjectiveEvaluation } from "../chess";
 
-type PieceMovement = Pick<RawMove, "from" | "to" | "promotion">;
+export interface ExtractedNode {
+    board: Chess;
+    state: BoardState;
+    topLine: EngineLine;
+    evaluation: Evaluation;
+    secondTopLine?: EngineLine;
+    secondTopMove?: ChessMove;
+    secondSubjectiveEvaluation?: Evaluation;
+}
+
+export interface ExtractedPreviousNode extends ExtractedNode {
+    topMove: ChessMove;
+    subjectiveEvaluation?: Evaluation;
+    playedMove?: ChessMove;
+}
+
+export interface ExtractedCurrentNode extends ExtractedNode {
+    topMove?: ChessMove;
+    subjectiveEvaluation: Evaluation;
+    playedMove: ChessMove;
+}
+
+type PieceMovement = { from: ChessMove["from"]; to: ChessMove["to"]; promotion?: ChessMove["promotion"] };
 
 function safeMove(fen: string, move: string | PieceMovement) {
     try {
@@ -20,6 +37,24 @@ function safeMove(fen: string, move: string | PieceMovement) {
     }
 }
 
+/** Line with the highest depth and lowest index. */
+function getTopEngineLine(lines: EngineLine[]) {
+    return maxBy(lines, line => line.depth - line.index);
+}
+
+/** Line from the same search group as the reference line, at another index. */
+function getLineGroupSibling(
+    lines: EngineLine[],
+    referenceLine: EngineLine,
+    index: number
+) {
+    return lines.find(line => (
+        line.depth === referenceLine.depth
+        && line.source === referenceLine.source
+        && line.index === index
+    ));
+}
+
 function extractSecondTopMove(node: StateTreeNode, topLine: EngineLine) {
     const secondTopLine = getLineGroupSibling(
         node.state.engineLines,
@@ -27,18 +62,18 @@ function extractSecondTopMove(node: StateTreeNode, topLine: EngineLine) {
         2
     );
 
-    const secondTopMoveSan = secondTopLine?.moves.at(0)?.san;
-
+    const secondTopMoveSan = secondTopLine?.moves[0]?.san;
     const secondTopMove = secondTopMoveSan
         ? safeMove(node.state.fen, secondTopMoveSan)
         : undefined;
 
     const secondSubjectiveEvaluation = secondTopLine?.evaluation
         && secondTopMove
-        && getSubjectiveEvaluation(
+        ? getSubjectiveEvaluation(
             secondTopLine.evaluation,
             adaptPieceColour(secondTopMove.color)
-        );
+        )
+        : undefined;
 
     return {
         secondTopLine,
@@ -50,7 +85,6 @@ function extractSecondTopMove(node: StateTreeNode, topLine: EngineLine) {
 export function extractPreviousStateTreeNode(
     node: StateTreeNode
 ): ExtractedPreviousNode | null {
-    // Get top engine line and move in this position
     const topLine = getTopEngineLine(node.state.engineLines);
     if (!topLine) return null;
 
@@ -60,7 +94,6 @@ export function extractPreviousStateTreeNode(
     const topMove = safeMove(node.state.fen, topMoveSan);
     if (!topMove) return null;
 
-    // Get played move in this position
     const playedMove = node.parent
         && node.state.move
         && safeMove(node.parent.state.fen, node.state.move.san);
@@ -73,35 +106,28 @@ export function extractPreviousStateTreeNode(
     return {
         board: new Chess(node.state.fen),
         state: node.state,
-        topLine: topLine,
-        topMove: topMove,
+        topLine,
+        topMove,
         ...extractSecondTopMove(node, topLine),
         evaluation: topLine.evaluation,
-        subjectiveEvaluation: subjectiveEvaluation,
-        playedMove: playedMove
+        subjectiveEvaluation,
+        playedMove
     };
 }
 
-/**
- * @description Extract analysis information from a node. Returns an object
- * of extracted data, or null if any required pieces of data are missing.
- */
 export function extractCurrentStateTreeNode(
     node: StateTreeNode
 ): ExtractedCurrentNode | null {
     if (!node.parent) return null;
 
-    // Get top engine line and move in this position
     const topLine = getTopEngineLine(node.state.engineLines);
     if (!topLine) return null;
 
     const topMoveSan = topLine.moves.at(0)?.san;
-
     const topMove = topMoveSan
         ? safeMove(node.state.fen, topMoveSan)
         : undefined;
 
-    // Get played move in this position
     const playedMoveSan = node.state.move?.san;
     if (!playedMoveSan) return null;
 
@@ -110,17 +136,17 @@ export function extractCurrentStateTreeNode(
 
     const subjectiveEvaluation = getSubjectiveEvaluation(
         topLine.evaluation,
-        adaptPieceColour(playedMove?.color || WHITE)
+        adaptPieceColour(playedMove.color || WHITE)
     );
 
     return {
         board: new Chess(node.state.fen),
         state: node.state,
-        topLine: topLine,
-        topMove: topMove,
+        topLine,
+        topMove,
         ...extractSecondTopMove(node, topLine),
         evaluation: topLine.evaluation,
-        subjectiveEvaluation: subjectiveEvaluation,
-        playedMove: playedMove
+        subjectiveEvaluation,
+        playedMove
     };
 }
