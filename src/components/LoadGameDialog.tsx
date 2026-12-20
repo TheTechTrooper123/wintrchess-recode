@@ -5,23 +5,27 @@ import { samples } from "@/lib/samples";
 import { useAppStore } from "@/store";
 import ChessComSearch from "./ChessComSearch";
 
+export type LoadGameTab = "chesscom" | "pgn" | "fen";
+
 interface LoadGameDialogProps {
     onClose: () => void;
+    initialTab?: LoadGameTab;
 }
 
-type Tab = "pgn" | "fen" | "chesscom";
-
-const TABS: Tab[] = ["pgn", "fen", "chesscom"];
-const TAB_LABELS: Record<Tab, string> = {
+const TABS: LoadGameTab[] = ["chesscom", "pgn", "fen"];
+const TAB_LABELS: Record<LoadGameTab, string> = {
+    chesscom: "Chess.com",
     pgn: "PGN",
-    fen: "FEN",
-    chesscom: "Chess.com"
+    fen: "FEN"
 };
 
-function LoadGameDialog({ onClose }: LoadGameDialogProps) {
+function LoadGameDialog({
+    onClose,
+    initialTab = "chesscom"
+}: LoadGameDialogProps) {
     const loadGame = useAppStore(state => state.loadGame);
 
-    const [tab, setTab] = useState<Tab>("pgn");
+    const [tab, setTab] = useState<LoadGameTab>(initialTab);
     const [pgn, setPgn] = useState("");
     const [fen, setFen] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -78,7 +82,7 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
         }
     }
 
-    function selectTab(next: Tab) {
+    function selectTab(next: LoadGameTab) {
         setTab(next);
         setError(null);
     }

@@ -6,7 +6,7 @@ import { useAnalysis } from "@/hooks/useAnalysis";
 import { useRealtimeAnalysis } from "@/hooks/useRealtimeAnalysis";
 import BoardPanel from "@/components/BoardPanel";
 import SidePanel from "@/components/SidePanel";
-import LoadGameDialog from "@/components/LoadGameDialog";
+import LoadGameDialog, { type LoadGameTab } from "@/components/LoadGameDialog";
 
 const depthOptions = [8, 10, 12, 14, 16, 18];
 
@@ -29,7 +29,25 @@ function App() {
     const { start, analysing, progress } = useAnalysis();
 
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [dialogTab, setDialogTab] = useState<LoadGameTab>("chesscom");
     const settingsRef = useRef<HTMLDetailsElement | null>(null);
+    const dialogTriggerRef = useRef<HTMLElement | null>(null);
+
+    function openDialog(tab: LoadGameTab, trigger: HTMLElement) {
+        dialogTriggerRef.current = trigger;
+        setDialogTab(tab);
+        setDialogOpen(true);
+    }
+
+    function closeDialog() {
+        const trigger = dialogTriggerRef.current;
+        dialogTriggerRef.current = null;
+        setDialogOpen(false);
+
+        if (trigger) {
+            requestAnimationFrame(() => trigger.focus());
+        }
+    }
 
     useRealtimeAnalysis();
 
@@ -54,6 +72,20 @@ function App() {
             document.removeEventListener("keydown", onMenuKeyDown);
         };
     }, []);
+
+    useEffect(() => {
+        if (!dialogOpen) return;
+
+        function onDialogKeyDown(event: KeyboardEvent) {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                closeDialog();
+            }
+        }
+
+        window.addEventListener("keydown", onDialogKeyDown);
+        return () => window.removeEventListener("keydown", onDialogKeyDown);
+    }, [dialogOpen]);
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
@@ -102,6 +134,7 @@ function App() {
                         <span>Tiefe</span>
                         <select
                             value={depth}
+                            aria-label="Tiefe"
                             onChange={event => setDepth(
                                 Number(event.target.value)
                             )}
@@ -178,12 +211,43 @@ function App() {
                         </svg>
                         Drehen
                     </button>
-                    <button
-                        className="btn ghost"
-                        onClick={() => setDialogOpen(true)}
-                    >
-                        Partie laden
-                    </button>
+                    <div className="load-actions">
+                        <button
+                            className="btn ghost"
+                            onClick={event => openDialog("pgn", event.currentTarget)}
+                            title="Partie als PGN oder FEN laden"
+                        >
+                            <span className="btn-label-wide">PGN / FEN laden</span>
+                            <span className="btn-label-compact">PGN / FEN</span>
+                        </button>
+                        <button
+                            className="btn accent"
+                            onClick={event => openDialog("chesscom", event.currentTarget)}
+                            title="Partie direkt von Chess.com laden"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                width="16"
+                                height="16"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M12 3v11" />
+                                <path d="m8 10 4 4 4-4" />
+                                <path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
+                            </svg>
+                            <span className="btn-label-wide">
+                                Chess.com-Partie laden
+                            </span>
+                            <span className="btn-label-compact">
+                                Chess.com laden
+                            </span>
+                        </button>
+                    </div>
                     <button
                         className="btn primary"
                         onClick={() => start()}
@@ -212,7 +276,10 @@ function App() {
             </main>
 
             {dialogOpen && (
-                <LoadGameDialog onClose={() => setDialogOpen(false)} />
+                <LoadGameDialog
+                    initialTab={dialogTab}
+                    onClose={closeDialog}
+                />
             )}
         </div>
     );
