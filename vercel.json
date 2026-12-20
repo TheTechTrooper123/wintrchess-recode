@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    {
-      "source": "/chesscom-api/(.*)",
-      "destination": "/api/chesscom?path=/$1"
-    }
-  ]
-}
