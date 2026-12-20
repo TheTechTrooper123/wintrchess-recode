@@ -30,9 +30,22 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
         setError(err instanceof Error ? err.message : "Unbekannter Fehler.");
     }
 
-    function loadPgnText(text: string, flipped?: boolean) {
+    function loadPgnText(
+        text: string,
+        options?: {
+            flipped?: boolean;
+            whiteRating?: number;
+            blackRating?: number;
+        }
+    ) {
         try {
-            loadGame({ ...parsePgn(text), flipped });
+            const game = parsePgn(text);
+            loadGame({
+                ...game,
+                flipped: options?.flipped,
+                whiteRating: game.whiteRating ?? options?.whiteRating,
+                blackRating: game.blackRating ?? options?.blackRating
+            });
             onClose();
         } catch (err) {
             showError(err);
@@ -129,7 +142,11 @@ function LoadGameDialog({ onClose }: LoadGameDialogProps) {
 
                 {tab === "chesscom" && (
                     <ChessComSearch
-                        onSelectGame={loadPgnText}
+                        onSelectGame={(game, flipped) => loadPgnText(game.pgn, {
+                            flipped,
+                            whiteRating: game.whiteRating,
+                            blackRating: game.blackRating
+                        })}
                         onError={setError}
                     />
                 )}

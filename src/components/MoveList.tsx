@@ -88,7 +88,7 @@ function MoveList() {
 
             {moves.length === 0 ? (
                 <p className="hint">
-                    Noch keine Züge. Lade eine Partie oder ziehe eine Figur.
+                    Noch keine Züge. Lade eine Partie.
                 </p>
             ) : (
                 <div className="move-rows">

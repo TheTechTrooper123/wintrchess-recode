@@ -210,6 +210,12 @@ button:disabled {
     font-weight: 600;
 }
 
+.player-rating {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
 .player-dot {
     width: 11px;
     height: 11px;

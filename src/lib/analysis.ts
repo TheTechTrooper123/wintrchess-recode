@@ -20,6 +20,8 @@ export interface PgnParseResult {
     root: StateTreeNode;
     white: string;
     black: string;
+    whiteRating?: number;
+    blackRating?: number;
 }
 
 export interface GameSummary {
@@ -43,6 +45,11 @@ export function createRootNode(fen: string = STARTING_FEN): StateTreeNode {
             engineLines: []
         }
     };
+}
+
+function parseElo(value: string | undefined) {
+    const rating = Number(value);
+    return Number.isInteger(rating) && rating > 0 ? rating : undefined;
 }
 
 /** Build a mainline move tree from a PGN string. */
@@ -71,7 +78,9 @@ export function parsePgn(pgn: string): PgnParseResult {
     return {
         root,
         white: headers.White || "Weiß",
-        black: headers.Black || "Schwarz"
+        black: headers.Black || "Schwarz",
+        whiteRating: parseElo(headers.WhiteElo),
+        blackRating: parseElo(headers.BlackElo)
     };
 }
 

@@ -18,7 +18,7 @@ und die nächsten Schritte für einen neuen Agenten.
 Alle Änderungen sind committet und gepusht. Letzter Commit: `e02abc6`.
 
 - Vite + React 18 + TypeScript + Zustand.
-- Brett mit Drag & Drop und Klick-Zügen, Zugliste, Übersicht, dunkles Layout.
+- Brettansicht der geladenen Partie (keine eigenen Züge), Zugliste, Übersicht, dunkles Layout.
 - Partie laden per PGN oder FEN, zwei Beispielpartien.
 - Stockfish 17 Lite als Web Worker (`public/engines/stockfish-17-lite-single.js`
   + `.wasm`).
@@ -35,10 +35,10 @@ Alle Änderungen sind committet und gepusht. Letzter Commit: `e02abc6`.
 - **Spieler unten**: Bei Chess.com-Partien wird das Brett automatisch gedreht,
   wenn der gesuchte Name `game.black` ist (nicht `game.white`), also sitzt der
   gesuchte Spieler unten. Feld `flipped?: boolean` in `LoadedGame`.
-- **Bewertungsbalken-Fix**: `loadGame`/`newGame` leeren `realtimeLines`, aber
+- **Bewertungsbalken-Fix**: `loadGame` leert `realtimeLines`, aber
   die Effekt-Abhängigkeiten von `useRealtimeAnalysis` änderten sich nicht
   (Wurzel-FEN bleibt die Startstellung). Lösung: Zähler `gameVersion` im Store,
-  wird bei `loadGame` und `newGame` erhöht und ist in den Effekt-Abhängigkeiten.
+  wird bei `loadGame` erhöht und ist in den Effekt-Abhängigkeiten.
 
 ### Chess.com-Zugriff (wichtig)
 
@@ -84,8 +84,8 @@ Alle Änderungen sind committet und gepusht. Letzter Commit: `e02abc6`.
 ```
 projektordner/
   vite.config.ts            Dev-/Preview-Server + Chess.com-Proxy (curl)
-  src/store.ts              Zustand-Store: Knoten, Spielernamen, flipped,
-                            gameVersion, step(), loadGame(), newGame()
+  src/store.ts              Zustand-Store: Knoten, Spielernamen, Elo,
+                            flipped, gameVersion, step(), loadGame()
   src/App.tsx               Kopfzeile, Tastatur, Layout; ruft
                             useRealtimeAnalysis()
   src/hooks/useRealtimeAnalysis.ts   Live-Engine; deps inkl. gameVersion

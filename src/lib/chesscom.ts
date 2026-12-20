@@ -4,6 +4,8 @@ export interface ChessComGame {
     timeClass: string;
     white: string;
     black: string;
+    whiteRating?: number;
+    blackRating?: number;
     endTime: number;
 }
 
@@ -15,8 +17,8 @@ interface RawChessComGame {
     time_class?: string;
     rules?: string;
     end_time?: number;
-    white?: { username?: string };
-    black?: { username?: string };
+    white?: { username?: string; rating?: number };
+    black?: { username?: string; rating?: number };
 }
 
 const TIME_CLASS_LABELS: Record<string, string> = {
@@ -70,6 +72,8 @@ function toChessComGame(game: RawChessComGame): ChessComGame {
         timeClass: game.time_class ?? "",
         white: game.white?.username ?? "Weiß",
         black: game.black?.username ?? "Schwarz",
+        whiteRating: game.white?.rating,
+        blackRating: game.black?.rating,
         endTime: game.end_time ?? 0
     };
 }

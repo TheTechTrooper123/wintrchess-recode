@@ -5,7 +5,7 @@ import {
 } from "@/lib/chesscom";
 
 interface ChessComSearchProps {
-    onSelectGame: (pgn: string, flipped: boolean) => void;
+    onSelectGame: (game: ChessComGame, flipped: boolean) => void;
     onError: (message: string | null) => void;
 }
 
@@ -64,7 +64,7 @@ function ChessComSearch({ onSelectGame, onError }: ChessComSearchProps) {
         const flipped = game.black.trim().toLowerCase() === me
             && game.white.trim().toLowerCase() !== me;
 
-        onSelectGame(game.pgn, flipped);
+        onSelectGame(game, flipped);
     }
 
     return (
@@ -130,9 +130,15 @@ function ChessComSearch({ onSelectGame, onError }: ChessComSearchProps) {
                             onClick={() => chooseGame(game)}
                         >
                             <span className="game-players">
-                                <span className="game-white">{game.white}</span>
+                                <span className="game-white">
+                                    {game.white}
+                                    {game.whiteRating != null && ` (${game.whiteRating})`}
+                                </span>
                                 {" – "}
-                                <span className="game-black">{game.black}</span>
+                                <span className="game-black">
+                                    {game.black}
+                                    {game.blackRating != null && ` (${game.blackRating})`}
+                                </span>
                             </span>
                             <span className="game-meta">
                                 {game.endTime > 0

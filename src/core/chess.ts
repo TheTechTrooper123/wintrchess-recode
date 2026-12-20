@@ -1,4 +1,4 @@
-import { Move, PAWN, PieceSymbol, Square } from "chess.js";
+import { Move, Square } from "chess.js";
 
 import { Evaluation } from "./types";
 import { PieceColour, adaptPieceColour } from "./constants";
@@ -19,11 +19,6 @@ export function parseUciMove(uci: string) {
         to: uci.slice(2, 4) as Square,
         promotion: uci.charAt(4) || undefined
     };
-}
-
-export function isMovePromotion(piece: PieceSymbol, to: Square) {
-    const rank = to.at(1);
-    return piece === PAWN && (rank === "8" || rank === "1");
 }
 
 export function stringifyEvaluation(

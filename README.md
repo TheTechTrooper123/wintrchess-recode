@@ -6,9 +6,10 @@ Browser analysiert: Stockfish 17 Lite läuft als Web Worker, und die Zug-Bewertu
 
 ## Funktionen
 
-- Brett mit Drag & Drop und Klick-Zügen (inkl. Umwandlung)
+- Brettansicht der geladenen Partie (keine eigenen Züge)
 - Partie laden per PGN oder FEN, zwei Beispielpartien
 - Partie von Chess.com laden (Benutzername, Monat, Jahr)
+- Elo-Zahlen der Spieler aus Chess.com und PGN-Headern
 - Live-Bewertung der aktuellen Stellung mit Stockfish (Web Worker)
 - Bewertungsbalken, bester Zug als Pfeil, Engine-Hauptvarianten
 - Ganze Partie analysieren: Zug-Klassifizierung (Brillant, Nur-Zug, Bester Zug,

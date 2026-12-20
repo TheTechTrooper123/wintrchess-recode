@@ -1,9 +1,9 @@
-import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
-import { Chess, PieceSymbol, Square } from "chess.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
-import { Arrow, Piece } from "react-chessboard/dist/chessboard/types";
+import { Arrow } from "react-chessboard/dist/chessboard/types";
 
-import { isMovePromotion, parseUciMove, stringifyEvaluation } from "@core/chess";
+import { parseUciMove, stringifyEvaluation } from "@core/chess";
 import { findNodeById } from "@core/tree";
 import { Evaluation } from "@core/types";
 import { useAppStore } from "@/store";
@@ -37,10 +37,12 @@ function EvalBar({ share, flipped }: { share: number; flipped: boolean }) {
 
 function PlayerLabel({
     name,
+    rating,
     colour,
     isTurn
 }: {
     name: string;
+    rating: number | null;
     colour: "white" | "black";
     isTurn: boolean;
 }) {
@@ -48,6 +50,7 @@ function PlayerLabel({
         <>
             <span className="player-dot" data-colour={colour} />
             <span className="player-name">{name}</span>
+            {rating != null && <span className="player-rating">({rating})</span>}
             {isTurn && <span className="turn-tag">am Zug</span>}
         </>
     );
@@ -65,19 +68,16 @@ const NAV_BUTTONS: {
     { target: "end", icon: "⏭", label: "Zum Ende", usesPrev: false }
 ];
 
-function getPieceType(piece: string) {
-    return piece.charAt(1).toLowerCase() as PieceSymbol;
-}
-
 function BoardPanel() {
     const root = useAppStore(state => state.root);
     const currentNodeId = useAppStore(state => state.currentNodeId);
     const flipped = useAppStore(state => state.flipped);
     const lines = useAppStore(state => state.realtimeLines);
-    const addMove = useAppStore(state => state.addMove);
     const step = useAppStore(state => state.step);
     const whiteName = useAppStore(state => state.whiteName);
     const blackName = useAppStore(state => state.blackName);
+    const whiteRating = useAppStore(state => state.whiteRating);
+    const blackRating = useAppStore(state => state.blackRating);
 
     const node = useMemo(
         () => findNodeById(root, currentNodeId),
@@ -90,18 +90,8 @@ function BoardPanel() {
     const hasPrev = Boolean(node.parent);
     const hasNext = node.children.length > 0;
 
-    const [selected, setSelected] = useState<Square | null>(null);
-    const [heldPromotion, setHeldPromotion] = useState<{
-        from: Square;
-        to: Square;
-    } | null>(null);
     const [boardSize, setBoardSize] = useState(520);
     const measureRef = useRef<HTMLDivElement | null>(null);
-
-    useEffect(() => {
-        setSelected(null);
-        setHeldPromotion(null);
-    }, [fen]);
 
     useEffect(() => {
         const element = measureRef.current;
@@ -120,41 +110,6 @@ function BoardPanel() {
         return () => observer.disconnect();
     }, []);
 
-    const legalTargets = useMemo(() => {
-        if (!selected) return new Set<Square>();
-
-        try {
-            return new Set(
-                chess.moves({ square: selected, verbose: true })
-                    .map(move => move.to)
-            );
-        } catch {
-            return new Set<Square>();
-        }
-    }, [selected, chess]);
-
-    const squareStyles = useMemo(() => {
-        const styles: Record<string, CSSProperties> = {};
-
-        if (selected) {
-            styles[selected] = { backgroundColor: "rgba(255, 196, 0, 0.5)" };
-        }
-
-        legalTargets.forEach(square => {
-            styles[square] = chess.get(square)
-                ? {
-                    background: "radial-gradient(circle, "
-                        + "rgba(20, 20, 20, 0.35) 18%, transparent 20%)"
-                }
-                : {
-                    background: "radial-gradient(circle, "
-                        + "rgba(20, 20, 20, 0.22) 20%, transparent 22%)"
-                };
-        });
-
-        return styles;
-    }, [selected, legalTargets, chess]);
-
     const topLine = lines[0];
     const bestMove = topLine?.moves[0];
 
@@ -165,54 +120,6 @@ function BoardPanel() {
         return [[move.from, move.to, "#81b64c"]];
     }, [bestMove?.uci]);
 
-    function handleDrop(from: Square, to: Square, piece: Piece) {
-        setSelected(null);
-
-        const moving = chess.get(from);
-        if (!moving || moving.color !== chess.turn()) return false;
-
-        if (isMovePromotion(getPieceType(piece), to)) {
-            setHeldPromotion({ from, to });
-            return false;
-        }
-
-        return addMove(from, to);
-    }
-
-    function handleSquareClick(square: Square, piece?: Piece) {
-        if (selected && legalTargets.has(square)) {
-            const moving = chess.get(selected);
-            setSelected(null);
-
-            if (moving && isMovePromotion(moving.type, square)) {
-                setHeldPromotion({ from: selected, to: square });
-                return;
-            }
-
-            addMove(selected, square);
-            return;
-        }
-
-        if (piece && piece.charAt(0) === chess.turn()) {
-            setSelected(square);
-        } else {
-            setSelected(null);
-        }
-    }
-
-    function handlePromotionSelect(piece?: Piece) {
-        if (!piece || !heldPromotion) return false;
-
-        const moved = addMove(
-            heldPromotion.from,
-            heldPromotion.to,
-            getPieceType(piece)
-        );
-
-        setHeldPromotion(null);
-        return moved;
-    }
-
     const evaluation = topLine?.evaluation;
     const share = evaluation ? evaluationShare(evaluation) : 0.5;
     const turn = chess.turn();
@@ -220,6 +127,8 @@ function BoardPanel() {
     const topIsWhite = flipped;
     const topName = topIsWhite ? whiteName : blackName;
     const bottomName = topIsWhite ? blackName : whiteName;
+    const topRating = topIsWhite ? whiteRating : blackRating;
+    const bottomRating = topIsWhite ? blackRating : whiteRating;
     const topTurn = topIsWhite ? turn === "w" : turn === "b";
     const bottomTurn = topIsWhite ? turn === "b" : turn === "w";
 
@@ -231,6 +140,7 @@ function BoardPanel() {
                 <div className="player-bar" style={{ width: totalWidth }}>
                     <PlayerLabel
                         name={topName}
+                        rating={topRating}
                         colour={topIsWhite ? "white" : "black"}
                         isTurn={topTurn}
                     />
@@ -247,13 +157,7 @@ function BoardPanel() {
                             position={fen}
                             boardWidth={boardSize}
                             boardOrientation={flipped ? "black" : "white"}
-                            onPieceDrop={handleDrop}
-                            onSquareClick={handleSquareClick}
-                            onPromotionPieceSelect={handlePromotionSelect}
-                            showPromotionDialog={!!heldPromotion}
-                            promotionToSquare={heldPromotion?.to}
-                            arePiecesDraggable
-                            customSquareStyles={squareStyles}
+                            arePiecesDraggable={false}
                             customArrows={arrows}
                             customLightSquareStyle={{ backgroundColor: "#eeeed2" }}
                             customDarkSquareStyle={{ backgroundColor: "#6f9358" }}
@@ -270,6 +174,7 @@ function BoardPanel() {
                     <span className="player-main">
                         <PlayerLabel
                             name={bottomName}
+                            rating={bottomRating}
                             colour={topIsWhite ? "black" : "white"}
                             isTurn={bottomTurn}
                         />

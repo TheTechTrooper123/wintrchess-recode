@@ -14,7 +14,6 @@ function App() {
     const setFlipped = useAppStore(state => state.setFlipped);
     const depth = useAppStore(state => state.depth);
     const setDepth = useAppStore(state => state.setDepth);
-    const newGame = useAppStore(state => state.newGame);
     const step = useAppStore(state => state.step);
 
     const { start, analysing, progress } = useAnalysis();
@@ -94,12 +93,6 @@ function App() {
                         onClick={() => setDialogOpen(true)}
                     >
                         Partie laden
-                    </button>
-                    <button
-                        className="btn ghost"
-                        onClick={() => newGame()}
-                    >
-                        Neue Partie
                     </button>
                     <button
                         className="btn primary"
