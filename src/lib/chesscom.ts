@@ -25,13 +25,12 @@ const DIRECT_BASE = "https://api.chess.com";
 const PROXY_BASE = "/chesscom-api";
 
 /**
- * Fetch a path from the Chess.com API. In development the Vite proxy is
- * used first because direct browser requests are blocked by CORS.
+ * Fetch a path from the Chess.com API. The proxy is used first because
+ * direct browser requests are blocked by CORS. The proxy runs in the Vite
+ * dev server and as a Vercel Function (/api/chesscom).
  */
 async function fetchChessCom(path: string): Promise<Response> {
-    const bases = import.meta.env.DEV
-        ? [PROXY_BASE, DIRECT_BASE]
-        : [DIRECT_BASE, PROXY_BASE];
+    const bases = [PROXY_BASE, DIRECT_BASE];
 
     for (const base of bases) {
         try {
