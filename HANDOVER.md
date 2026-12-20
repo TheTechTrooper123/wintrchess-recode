@@ -10,7 +10,7 @@ und die nächsten Schritte für einen neuen Agenten.
 - Die Oberfläche (Frontend) steht zuerst. Alles läuft im Browser, ohne Server
   und ohne Datenbank.
 - Lizenz: GPL-3.0 (geerbt von WintrChess, `LICENSE` liegt bei).
-- Live: `https://wintrchess.ddnsfree.com` (Dynu-Domain), außerdem
+- Live: `https://schach-analyse.ddnsfree.com` (Dynu-Domain), außerdem
   `https://wintrchess-recode-till12.vercel.app`.
 
 ## 2. Was schon fertig ist
@@ -65,11 +65,12 @@ Alle Änderungen sind committet und gepusht. Letzter Commit: `e02abc6`.
   (Production Branch `main`). Ein Push löst ein Deploy aus.
 - Produktion: `https://wintrchess-recode-till12.vercel.app`
   (Deployment `wintrchess-recode-vw7urkmma-till12.vercel.app`).
-- Custom Domain: `wintrchess.ddnsfree.com` (Dynu, Domain-ID `16248120`),
+- Custom Domain: `schach-analyse.ddnsfree.com` (Dynu, Domain-ID `16248123`),
   CNAME an der Wurzel auf `cname.vercel-dns.com` (TTL 600). In Vercel
   verifiziert, HTTPS funktioniert. Das Dynu-Konto hat ein Free-Limit von 4
   Domains; aktuell sind 4 belegt (discord-index-api, sudoku-game,
-  market-watchlist, wintrchess).
+  market-watchlist, schach-analyse). Die frühere Domain
+  `wintrchess.ddnsfree.com` wurde gelöscht.
 - Dynu-API-Key liegt in `/home/tills/dev/tool-box/.env`
   (`DYNU_API_KEY`), das Verwaltungsskript ist
   `/home/tills/dev/tool-box/projekt_manager.sh`.
@@ -133,9 +134,9 @@ Geprüft:
   Chromium mit normalem Chrome-User-Agent): Chess.com-Suche „hikaru“ → 549
   Partien, Partie lädt mit 32 Figuren, Hikaru unten, Eval +0.3, Engine Tiefe
   12, keine Fehler. WASM wird mit `application/wasm` ausgeliefert.
-- Live auf der Dynu-Domain (`https://wintrchess.ddnsfree.com`, gleicher Test):
-  550 Partien gefunden, Partie lädt mit 32 Figuren, Hikaru unten, Eval +0.3,
-  Engine Tiefe 12, keine Fehler. DNS zeigt per CNAME auf
+- Live auf der Dynu-Domain (`https://schach-analyse.ddnsfree.com`, gleicher
+  Test): 550 Partien gefunden, Partie lädt mit 32 Figuren, Hikaru unten, Eval
+  +0.3, Engine Tiefe 12, keine Fehler. DNS zeigt per CNAME auf
   `cname.vercel-dns.com`.
 - Keine `console.log`-Reste in `src`.
 
