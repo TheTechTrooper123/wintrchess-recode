@@ -19,9 +19,9 @@ export const classificationInfo: Record<Classification, ClassificationInfo> = {
         icon: icon("brilliant")
     },
     [Classification.CRITICAL]: {
-        label: "Nur-Zug",
+        label: "Großartig",
         colour: "#6fa0c8",
-        description: "Nur dieser Zug hält die Stellung.",
+        description: "Der einzige Zug, der die Stellung hält.",
         icon: icon("critical")
     },
     [Classification.BEST]: {
@@ -37,7 +37,7 @@ export const classificationInfo: Record<Classification, ClassificationInfo> = {
         icon: icon("excellent")
     },
     [Classification.OKAY]: {
-        label: "Okay",
+        label: "Gut",
         colour: "#f0c419",
         description: "Ein solider Zug, aber nicht der beste.",
         icon: icon("okay")
@@ -61,7 +61,7 @@ export const classificationInfo: Record<Classification, ClassificationInfo> = {
         icon: icon("blunder")
     },
     [Classification.THEORY]: {
-        label: "Theorie",
+        label: "Buch",
         colour: "#c2a37a",
         description: "Ein Zug aus der Eröffnungstheorie.",
         icon: icon("theory")
@@ -86,10 +86,10 @@ export const classificationOrder: Classification[] = [
     Classification.BEST,
     Classification.EXCELLENT,
     Classification.OKAY,
+    Classification.THEORY,
     Classification.INACCURACY,
     Classification.MISTAKE,
     Classification.BLUNDER,
-    Classification.THEORY,
     Classification.FORCED,
     Classification.RISKY
 ];

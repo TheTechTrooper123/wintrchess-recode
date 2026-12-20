@@ -16,6 +16,14 @@ export interface LoadedGame {
 
 export type StepTarget = "start" | "prev" | "next" | "end";
 
+export type SettingKey =
+    | "showEvalBar"
+    | "showBestArrow"
+    | "showEngineLines"
+    | "showMoveFeedback";
+
+export type Settings = Record<SettingKey, boolean>;
+
 interface AppState {
     root: StateTreeNode;
     currentNodeId: string;
@@ -25,6 +33,7 @@ interface AppState {
     blackRating: number | null;
     flipped: boolean;
     depth: number;
+    settings: Settings;
     realtimeLines: EngineLine[];
     engineThinking: boolean;
     analysing: boolean;
@@ -37,6 +46,7 @@ interface AppState {
     setCurrentNode: (id: string) => void;
     setFlipped: (flipped: boolean) => void;
     setDepth: (depth: number) => void;
+    setSetting: (key: SettingKey, value: boolean) => void;
     step: (target: StepTarget) => void;
 }
 
@@ -53,6 +63,12 @@ export const useAppStore = create<AppState>(set => ({
     blackRating: null,
     flipped: false,
     depth: 12,
+    settings: {
+        showEvalBar: true,
+        showBestArrow: true,
+        showEngineLines: true,
+        showMoveFeedback: true
+    },
     realtimeLines: [],
     engineThinking: false,
     analysing: false,
@@ -83,6 +99,9 @@ export const useAppStore = create<AppState>(set => ({
 
     setFlipped: flipped => set({ flipped }),
     setDepth: depth => set({ depth }),
+    setSetting: (key, value) => set(state => ({
+        settings: { ...state.settings, [key]: value }
+    })),
 
     step: target => set(state => {
         const current = findNodeById(state.root, state.currentNodeId);

@@ -22,11 +22,11 @@ function classifyMove(
 ) {
     if (previous.board.moves().length <= 1) return Classification.FORCED;
 
+    if (current.board.isCheckmate()) return Classification.BEST;
+
     if (options.includeTheory && getOpeningName(current.state.fen)) {
         return Classification.THEORY;
     }
-
-    if (current.board.isCheckmate()) return Classification.BEST;
 
     const topMovePlayed = previous.topMove.san === current.playedMove.san;
 

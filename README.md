@@ -11,10 +11,13 @@ Browser analysiert: Stockfish 17 Lite läuft als Web Worker, und die Zug-Bewertu
 - Partie von Chess.com laden (Benutzername, Monat, Jahr)
 - Elo-Zahlen der Spieler aus Chess.com und PGN-Headern
 - Live-Bewertung der aktuellen Stellung mit Stockfish (Web Worker)
-- Bewertungsbalken, bester Zug als Pfeil, Engine-Hauptvarianten
-- Ganze Partie analysieren: Zug-Klassifizierung (Brillant, Nur-Zug, Bester Zug,
-  Exzellent, Okay, Ungenauigkeit, Fehler, Grober Fehler, Theorie, Erzwungen)
-- Genauigkeit pro Spieler und Übersicht der Klassifizierungen
+- Bewertungsbalken, bester Zug als Pfeil, zwei Engine-Hauptvarianten
+- Ganze Partie analysieren: Zug-Klassifizierung (Brillant, Großartig, Bester
+  Zug, Exzellent, Gut, Buch, Ungenauigkeit, Fehler, Grober Fehler, Erzwungen)
+- Genauigkeit pro Spieler, Leistungsschätzung und Übersicht der Klassifizierungen
+- Auswertungsgraph mit klickbarem Verlauf über die ganze Partie
+- Coach-Feedback zu jedem Zug und Liste der Schlüsselmomente
+- Anzeige-Optionen: Bewertungsbalken, Pfeil, Engine-Zeilen, Coach-Feedback
 - Zugliste mit Bewertung und Genauigkeit, Navigation mit Klick und Pfeiltasten
 - Brett drehen, Suchtiefe der Engine wählen
 

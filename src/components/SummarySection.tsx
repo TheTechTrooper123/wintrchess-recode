@@ -2,22 +2,33 @@ import {
     classificationInfo, classificationOrder
 } from "@/lib/classifications";
 import { clampPercent } from "@/lib/format";
+import { estimatePerformanceRating } from "@/lib/coach";
 import { useAppStore } from "@/store";
 
 function AccuracyCard({
     side,
     name,
-    value
+    value,
+    moves
 }: {
     side: string;
     name: string;
     value: number;
+    moves: number;
 }) {
     return (
         <div className="accuracy-card">
             <div className="accuracy-side">{side}</div>
             <div className="accuracy-name">{name}</div>
             <div className="accuracy-value">{clampPercent(value, 1)}%</div>
+            {value > 0 && moves >= 5 && (
+                <div
+                    className="accuracy-rating"
+                    title="Grob aus der Genauigkeit geschätzt, kein offizieller Chess.com-Wert."
+                >
+                    Leistungswert ≈ {estimatePerformanceRating(value)}
+                </div>
+            )}
         </div>
     );
 }
@@ -36,6 +47,11 @@ function SummarySection() {
         );
     }
 
+    const whiteMoves = Object.values(summary.counts.white)
+        .reduce<number>((sum, count) => sum + (count ?? 0), 0);
+    const blackMoves = Object.values(summary.counts.black)
+        .reduce<number>((sum, count) => sum + (count ?? 0), 0);
+
     return (
         <div className="summary">
             <div className="accuracy-row">
@@ -43,11 +59,13 @@ function SummarySection() {
                     side="Weiß"
                     name={whiteName}
                     value={summary.whiteAccuracy}
+                    moves={whiteMoves}
                 />
                 <AccuracyCard
                     side="Schwarz"
                     name={blackName}
                     value={summary.blackAccuracy}
+                    moves={blackMoves}
                 />
             </div>
 

@@ -11,6 +11,10 @@ export function useRealtimeAnalysis() {
     const depth = useAppStore(state => state.depth);
     const analysing = useAppStore(state => state.analysing);
     const gameVersion = useAppStore(state => state.gameVersion);
+    const showEngineLines = useAppStore(state => state.settings.showEngineLines);
+    const showEvalBar = useAppStore(state => state.settings.showEvalBar);
+    const showBestArrow = useAppStore(state => state.settings.showBestArrow);
+    const needsEngine = showEngineLines || showEvalBar || showBestArrow;
 
     const fen = useMemo(
         () => findNodeById(root, currentNodeId).state.fen,
@@ -18,7 +22,18 @@ export function useRealtimeAnalysis() {
     );
 
     useEffect(() => {
-        if (analysing) return;
+        if (analysing || !needsEngine) {
+            if (!needsEngine) {
+                const state = useAppStore.getState();
+                if (state.realtimeLines.length > 0 || state.engineThinking) {
+                    useAppStore.setState({
+                        realtimeLines: [],
+                        engineThinking: false
+                    });
+                }
+            }
+            return;
+        }
 
         const engine = getRealtimeEngine();
         let cancelled = false;
@@ -28,7 +43,7 @@ export function useRealtimeAnalysis() {
         const timer = window.setTimeout(() => {
             engine.evaluate(fen, {
                 depth: Math.min(depth, MAX_REALTIME_DEPTH),
-                lines: 1
+                lines: showEngineLines ? 2 : 1
             }).then(lines => {
                 if (cancelled) return;
 
@@ -49,5 +64,5 @@ export function useRealtimeAnalysis() {
             engine.stop();
             useAppStore.setState({ engineThinking: false });
         };
-    }, [fen, depth, analysing, gameVersion]);
+    }, [fen, depth, analysing, gameVersion, needsEngine, showEngineLines]);
 }

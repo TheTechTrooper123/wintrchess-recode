@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { Arrow } from "react-chessboard/dist/chessboard/types";
@@ -84,6 +84,8 @@ function BoardPanel() {
     const blackName = useAppStore(state => state.blackName);
     const whiteRating = useAppStore(state => state.whiteRating);
     const blackRating = useAppStore(state => state.blackRating);
+    const showEvalBar = useAppStore(state => state.settings.showEvalBar);
+    const showBestArrow = useAppStore(state => state.settings.showBestArrow);
 
     const node = useMemo(
         () => findNodeById(root, currentNodeId),
@@ -120,11 +122,24 @@ function BoardPanel() {
     const bestMove = topLine?.moves[0];
 
     const arrows: Arrow[] = useMemo(() => {
-        if (!bestMove) return [];
+        if (!showBestArrow || !bestMove) return [];
 
         const move = parseUciMove(bestMove.uci);
         return [[move.from, move.to, "#81b64c"]];
-    }, [bestMove?.uci]);
+    }, [bestMove?.uci, showBestArrow]);
+
+    const lastMoveUci = node.state.move?.uci;
+    const squareStyles = useMemo(() => {
+        if (!lastMoveUci) return {};
+
+        const move = parseUciMove(lastMoveUci);
+        const highlight = "rgba(255, 238, 88, 0.4)";
+        const styles: Record<string, CSSProperties> = {
+            [move.from]: { backgroundColor: highlight },
+            [move.to]: { backgroundColor: highlight }
+        };
+        return styles;
+    }, [lastMoveUci]);
 
     const evaluation = topLine?.evaluation;
     const share = evaluation ? evaluationShare(evaluation) : 0.5;
@@ -138,7 +153,7 @@ function BoardPanel() {
     const topTurn = topIsWhite ? turn === "w" : turn === "b";
     const bottomTurn = topIsWhite ? turn === "b" : turn === "w";
 
-    const totalWidth = boardSize + 28;
+    const totalWidth = boardSize + (showEvalBar ? 28 : 0);
 
     return (
         <div className="board-panel">
@@ -152,7 +167,7 @@ function BoardPanel() {
                 </div>
 
                 <div className="board-row" style={{ width: totalWidth }}>
-                    <EvalBar share={share} flipped={flipped} />
+                    {showEvalBar && <EvalBar share={share} flipped={flipped} />}
 
                     <div
                         className="board-box"
@@ -164,6 +179,7 @@ function BoardPanel() {
                             boardOrientation={flipped ? "black" : "white"}
                             arePiecesDraggable={false}
                             customArrows={arrows}
+                            customSquareStyles={squareStyles}
                             customLightSquareStyle={{ backgroundColor: "#ebecd0" }}
                             customDarkSquareStyle={{ backgroundColor: "#739552" }}
                             customBoardStyle={{
@@ -183,7 +199,7 @@ function BoardPanel() {
                             isTurn={bottomTurn}
                         />
                     </span>
-                    {evaluation && (
+                    {showEvalBar && evaluation && (
                         <span className="eval-text">
                             {stringifyEvaluation(evaluation, true, 1)}
                         </span>

@@ -1,16 +1,25 @@
 import { useMemo } from "react";
 
+import { PieceColour } from "@core/constants";
 import { findNodeById } from "@core/tree";
 import { classificationInfo } from "@/lib/classifications";
 import { clampPercent } from "@/lib/format";
+import { getCoachMessage } from "@/lib/coach";
 import { useAppStore } from "@/store";
 import MoveList from "./MoveList";
 import EnginePanel from "./EnginePanel";
 import SummarySection from "./SummarySection";
+import ReviewGraph from "./ReviewGraph";
+import KeyMoments from "./KeyMoments";
 
 function CurrentMoveCard() {
     const root = useAppStore(state => state.root);
     const currentNodeId = useAppStore(state => state.currentNodeId);
+    const whiteName = useAppStore(state => state.whiteName);
+    const blackName = useAppStore(state => state.blackName);
+    const showFeedback = useAppStore(
+        state => state.settings.showMoveFeedback
+    );
 
     const node = useMemo(
         () => findNodeById(root, currentNodeId),
@@ -20,6 +29,11 @@ function CurrentMoveCard() {
     const classification = node.state.classification;
     const info = classification ? classificationInfo[classification] : null;
     const opening = node.state.opening;
+
+    const playerName = node.state.moveColour === PieceColour.BLACK
+        ? blackName
+        : whiteName;
+    const coach = showFeedback ? getCoachMessage(node, playerName) : null;
 
     return (
         <div className="current-card">
@@ -53,8 +67,11 @@ function CurrentMoveCard() {
                 )}
             </div>
 
-            {node.state.move && info && (
-                <p className="current-desc">{info.description}</p>
+            {coach && (
+                <p className="current-desc coach-text">
+                    <span className="coach-name">Coach</span>
+                    {coach}
+                </p>
             )}
 
             {opening && <p className="opening">Eröffnung: {opening}</p>}
@@ -63,11 +80,17 @@ function CurrentMoveCard() {
 }
 
 function SidePanel() {
+    const showEngineLines = useAppStore(
+        state => state.settings.showEngineLines
+    );
+
     return (
         <div className="side-panel">
             <CurrentMoveCard />
+            <ReviewGraph />
             <MoveList />
-            <EnginePanel />
+            <KeyMoments />
+            {showEngineLines && <EnginePanel />}
             <div className="summary-wrap">
                 <div className="panel-title">Übersicht</div>
                 <SummarySection />
